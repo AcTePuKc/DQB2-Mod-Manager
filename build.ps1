@@ -64,42 +64,43 @@ call "$vcvars" >nul 2>&1
 if errorlevel 1 exit /b 1
 cd /d "$obj"
 
+rem Keep assertion source paths relative to build\obj for distribution.
 echo [1/3] Compiling MinHook (C)...
 cl /nologo /MP /c /O2 /MD /W3 /DNOMINMAX /DWIN32_LEAN_AND_MEAN ^
-  /I"$vendor\minhook" /I"$vendor\minhook\hde" ^
-  "$vendor\minhook\buffer.c" ^
-  "$vendor\minhook\hook.c" ^
-  "$vendor\minhook\trampoline.c" ^
-  "$vendor\minhook\hde\hde64.c"
+  /I"..\..\vendor\minhook" /I"..\..\vendor\minhook\hde" ^
+  "..\..\vendor\minhook\buffer.c" ^
+  "..\..\vendor\minhook\hook.c" ^
+  "..\..\vendor\minhook\trampoline.c" ^
+  "..\..\vendor\minhook\hde\hde64.c"
 if errorlevel 1 exit /b 1
-cl /nologo /c /O2 /MD /W3 /DMINIZ_NO_ARCHIVE_APIS /DMINIZ_NO_DEFLATE_APIS /DMINIZ_NO_ZLIB_COMPATIBLE_NAMES "$vendor\miniz\miniz.c"
+cl /nologo /c /O2 /MD /W3 /DMINIZ_NO_ARCHIVE_APIS /DMINIZ_NO_DEFLATE_APIS /DMINIZ_NO_ZLIB_COMPATIBLE_NAMES "..\..\vendor\miniz\miniz.c"
 if errorlevel 1 exit /b 1
 
 echo [2/3] Compiling Dear ImGui + DQB2 Mod Manager (C++17)...
-cl /nologo /MP /c /O2 /MD /EHsc /std:c++17 /W3 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /DDQB2_COMPANION_HOST /DIMGUI_USER_CONFIG=\"dqb2_imgui_config.h\" $traceDefine ^
-  /I"$obj" /I"$src" /I"$vendor\imgui" /I"$vendor\minhook" /I"$vendor\json" /I"$vendor\miniz" /DMINIZ_NO_ARCHIVE_APIS /DMINIZ_NO_DEFLATE_APIS /DMINIZ_NO_ZLIB_COMPATIBLE_NAMES ^
-  "$vendor\imgui\imgui.cpp" ^
-  "$vendor\imgui\imgui_draw.cpp" ^
-  "$vendor\imgui\imgui_tables.cpp" ^
-  "$vendor\imgui\imgui_widgets.cpp" ^
-  "$vendor\imgui\imgui_impl_win32.cpp" ^
-  "$vendor\imgui\imgui_impl_dx11.cpp" ^
-  "$src\logger.cpp" ^
-  "$src\proxy.cpp" ^
-  "$src\dqb2_memory.cpp" ^
-  "$src\overlay.cpp" ^
-  "$src\native_chrome.cpp" ^
-  "$src\archive_trace.cpp" ^
-  "$src\save_start_probe.cpp" ^
-  "$src\mod_manager.cpp" ^
-  "$src\managed_mods.cpp" ^
-  "$src\dependency_resolver.cpp" ^
-  "$src\mod_locale.cpp" ^
-  "$src\mods\skill_tree_mod.cpp"
+cl /nologo /MP /c /O2 /MD /EHsc /std:c++17 /FIrelease_assert.h /W3 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /DDQB2_COMPANION_HOST /DIMGUI_USER_CONFIG=\"dqb2_imgui_config.h\" $traceDefine ^
+  /I"." /I"..\..\src" /I"..\..\vendor\imgui" /I"..\..\vendor\minhook" /I"..\..\vendor\json" /I"..\..\vendor\miniz" /DMINIZ_NO_ARCHIVE_APIS /DMINIZ_NO_DEFLATE_APIS /DMINIZ_NO_ZLIB_COMPATIBLE_NAMES ^
+  "..\..\vendor\imgui\imgui.cpp" ^
+  "..\..\vendor\imgui\imgui_draw.cpp" ^
+  "..\..\vendor\imgui\imgui_tables.cpp" ^
+  "..\..\vendor\imgui\imgui_widgets.cpp" ^
+  "..\..\vendor\imgui\imgui_impl_win32.cpp" ^
+  "..\..\vendor\imgui\imgui_impl_dx11.cpp" ^
+  "..\..\src\logger.cpp" ^
+  "..\..\src\proxy.cpp" ^
+  "..\..\src\dqb2_memory.cpp" ^
+  "..\..\src\overlay.cpp" ^
+  "..\..\src\native_chrome.cpp" ^
+  "..\..\src\archive_trace.cpp" ^
+  "..\..\src\save_start_probe.cpp" ^
+  "..\..\src\mod_manager.cpp" ^
+  "..\..\src\managed_mods.cpp" ^
+  "..\..\src\dependency_resolver.cpp" ^
+  "..\..\src\mod_locale.cpp" ^
+  "..\..\src\mods\skill_tree_mod.cpp"
 if errorlevel 1 exit /b 1
 
 echo [3/3] Linking dinput8.dll...
-link /nologo /DLL /OUT:"$out\dinput8.dll" /DEF:"$src\dinput8.def" ^
+link /nologo /DLL /OUT:"$out\dinput8.dll" /DEF:"..\..\src\dinput8.def" ^
   buffer.obj hook.obj trampoline.obj hde64.obj ^
   imgui.obj imgui_draw.obj imgui_tables.obj imgui_widgets.obj imgui_impl_win32.obj imgui_impl_dx11.obj ^
   logger.obj proxy.obj dqb2_memory.obj overlay.obj native_chrome.obj archive_trace.obj save_start_probe.obj mod_manager.obj miniz.obj ^
@@ -113,15 +114,15 @@ if errorlevel 1 (
   exit /b 1
 )
 echo [4/4] Building independent World Clock mod...
-cl /nologo /LD /O2 /MT /EHsc /std:c++17 /W3 /DNOMINMAX /I"$src" /I"$vendor\json" "$root\packages\WorldClock\world_clock.cpp" /Fe:"$clockOut\world_clock.dll"
+cl /nologo /LD /O2 /MT /EHsc /std:c++17 /FIrelease_assert.h /W3 /DNOMINMAX /I"..\..\src" /I"..\..\vendor\json" "..\..\packages\WorldClock\world_clock.cpp" /Fe:"$clockOut\world_clock.dll"
 if errorlevel 1 exit /b 1
 dumpbin /EXPORTS "$clockOut\world_clock.dll" | findstr /C:"DQB2Mod_QueryV1" >nul
 if errorlevel 1 exit /b 1
 echo [5/6] Building independent Life Sim companion...
-cl /nologo /LD /O2 /MD /EHsc /std:c++17 /W3 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /DDQB2_COMPANION_PLUGIN /DIMGUI_USER_CONFIG=\"dqb2_imgui_config.h\" /I"$obj" /I"$src" /I"$vendor\imgui" /I"$vendor\json" "$root\packages\VillagerLifeSim\entry.cpp" "$src\mods\villager_life_sim.cpp" "$src\mods\villager_dialogue.cpp" "$src\mods\villager_dialogue_expanded.cpp" "$out\dinput8.lib" user32.lib /Fe:"$lifeOut\villager_life_sim.dll"
+cl /nologo /LD /O2 /MD /EHsc /std:c++17 /FIrelease_assert.h /W3 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /DDQB2_COMPANION_PLUGIN /DIMGUI_USER_CONFIG=\"dqb2_imgui_config.h\" /I"." /I"..\..\src" /I"..\..\vendor\imgui" /I"..\..\vendor\json" "..\..\packages\VillagerLifeSim\entry.cpp" "..\..\src\mods\villager_life_sim.cpp" "..\..\src\mods\villager_dialogue.cpp" "..\..\src\mods\villager_dialogue_expanded.cpp" "$out\dinput8.lib" user32.lib /Fe:"$lifeOut\villager_life_sim.dll"
 if errorlevel 1 exit /b 1
 echo [6/6] Building independent Quests companion...
-cl /nologo /LD /O2 /MD /EHsc /std:c++17 /W3 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /DDQB2_COMPANION_PLUGIN /DIMGUI_USER_CONFIG=\"dqb2_imgui_config.h\" /I"$obj" /I"$src" /I"$vendor\imgui" /I"$vendor\json" "$root\packages\VillagerQuests\entry.cpp" "$src\mods\villager_quests_mod.cpp" "$src\mods\villager_quest_catalog.cpp" "$src\mods\villager_dialogue.cpp" "$src\mods\villager_dialogue_expanded.cpp" "$out\dinput8.lib" user32.lib /Fe:"$questsOut\villager_quests.dll"
+cl /nologo /LD /O2 /MD /EHsc /std:c++17 /FIrelease_assert.h /W3 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /DDQB2_COMPANION_PLUGIN /DIMGUI_USER_CONFIG=\"dqb2_imgui_config.h\" /I"." /I"..\..\src" /I"..\..\vendor\imgui" /I"..\..\vendor\json" "..\..\packages\VillagerQuests\entry.cpp" "..\..\src\mods\villager_quests_mod.cpp" "..\..\src\mods\villager_quest_catalog.cpp" "..\..\src\mods\villager_dialogue.cpp" "..\..\src\mods\villager_dialogue_expanded.cpp" "$out\dinput8.lib" user32.lib /Fe:"$questsOut\villager_quests.dll"
 if errorlevel 1 exit /b 1
 echo Build OK: core and three independent packages
 "@

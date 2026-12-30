@@ -2,6 +2,14 @@
 
 ## English
 
+The beta.5 GitHub loader ZIP uses the archive-redirect beta build. The standard
+source build omits archive redirection and room labels. Choose one startup
+language pack and restart. Schema 1 keeps the original room prefixes. Schema 2
+can provide size and ambience forms on the verified Steam EU 1.7.3d build.
+Use only the companion DLLs from the same beta.5 release as the loader.
+For custom builds, compile the host and companions together. Back up old files
+and preserve mod data. Never mix DLLs across builds.
+
 **This is a beta for backed-up saves, not a guarantee of safe mod removal.**
 The manager, World Clock, Life Sim, Quests and optional interface
 translations are separate packages. Install only the items you want.
@@ -95,6 +103,14 @@ Actual companion autosaves and unusual travel transitions remain beta
 coverage. Never consider the removal of a persistent mod a save rollback.
 
 ## Български
+
+Пакетът от GitHub за beta.5 включва пренасочване на архивите. Стандартната
+сборка от изходния код няма тази функция. Изберете един езиков пакет и
+рестартирайте играта. При schema 1 представките за стаите остават оригинални.
+При schema 2 пакетът може да задава размер и атмосфера за Steam EU 1.7.3d.
+Използвайте само DLL файловете на модовете от същото издание beta.5.
+При собствена компилация изградете мениджъра и модовете заедно. Пазете
+резервни копия и данните на модовете. Не смесвайте различни сборки.
 
 **Това е бета версия. Направи резервно копие на записите си.**
 Зареждачът, часовникът, Life Sim, Quests и преводите на интерфейса се
