@@ -20,6 +20,15 @@ exit /b %errorlevel%
     if($LASTEXITCODE -ne 0){throw "Compile failed: $name"}
 }
 & "$PSScriptRoot\run_save_revision_probes.ps1"
+# Standalone ImGui regression: startup and runtime lists share a finite window.
+$imguiArgs='/O2 /DNOMINMAX /I"'+$root+'\src" /I"'+$root+'\vendor\imgui"'
+foreach($file in @('imgui.cpp','imgui_draw.cpp','imgui_widgets.cpp','imgui_tables.cpp')){
+    $imguiArgs+=' "'+$root+'\vendor\imgui\'+$file+'"'
+}
+Compile 'mod_startup_list_probe' ($imguiArgs+' "'+$PSScriptRoot+'\mod_startup_list_probe.cpp" /Fo"'+$out+'\\" /Fe"'+$out+'\mod_startup_list_probe.exe"')
+& (Join-Path $out 'mod_startup_list_probe.exe')
+if($LASTEXITCODE -ne 0){throw 'Probe failed: mod_startup_list_probe'}
+
 foreach($name in @('local_json_store_probe','game_profile_probe','save_trace_probe')){
     $extra=if($name -eq 'save_trace_probe'){' "'+$root+'\src\logger.cpp"'}else{''}
     Compile $name ('/W4 /WX "'+$PSScriptRoot+'\'+$name+'.cpp"'+$extra+' /Fo"'+$out+'\\" /Fe"'+$out+'\'+$name+'.exe"')
