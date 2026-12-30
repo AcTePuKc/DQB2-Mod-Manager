@@ -61,6 +61,9 @@ def read(rel):
     if not stat.S_ISREG(s.st_mode) or s.st_nlink != 1 or not 0 < s.st_size < 64 * 1024 * 1024:
         raise ValueError("Unexpected artifact file")
     data = p.read_bytes()
+    for encoding in ("utf-8", "utf-16le"):
+        if str(ROOT).encode(encoding).lower() in data.lower():
+            raise ValueError("Local checkout path found in release file")
     if p.suffix.lower() == ".dll":
         if data[:2] != b"MZ" or len(data) < 64:
             raise ValueError("Invalid PE")
@@ -83,7 +86,7 @@ def read(rel):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--version", default="0.1.0-beta.4")
+    ap.add_argument("--version", default="0.1.0-beta.5")
     args = ap.parse_args()
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+", args.version):
         ap.error("Expected a beta version like 0.1.0-beta.1")

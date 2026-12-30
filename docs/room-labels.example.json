@@ -1,0 +1,52 @@
+{
+  "encoding": "eu-carrier-v1",
+  "sizes": {
+    "tiny": {
+      "M": "SizeA ",
+      "F": "SizeA ",
+      "N": "SizeA "
+    },
+    "small": {
+      "M": "SizeB ",
+      "F": "SizeB ",
+      "N": "SizeB "
+    },
+    "large": {
+      "M": "SizeC ",
+      "F": "SizeC ",
+      "N": "SizeC "
+    },
+    "enormous": {
+      "M": "SizeD ",
+      "F": "SizeD ",
+      "N": "SizeD "
+    }
+  },
+  "ambience": {
+    "cute": {
+      "M": "ThemeA ",
+      "F": "ThemeA ",
+      "N": "ThemeA "
+    },
+    "cool": {
+      "M": "ThemeB ",
+      "F": "ThemeB ",
+      "N": "ThemeB "
+    },
+    "natural": {
+      "M": "ThemeC ",
+      "F": "ThemeC ",
+      "N": "ThemeC "
+    },
+    "flamboyant": {
+      "M": "ThemeD ",
+      "F": "ThemeD ",
+      "N": "ThemeD "
+    },
+    "cheeky": {
+      "M": "ThemeE ",
+      "F": "ThemeE ",
+      "N": "ThemeE "
+    }
+  }
+}

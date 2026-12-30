@@ -1,6 +1,9 @@
 #pragma once
 #include "local_json_store.h"
 #include <algorithm>
+#include <bcrypt.h>
+#pragma comment(lib, "bcrypt.lib")
+#include "room_labels.h"
 #include <cstdint>
 #include <optional>
 #include <set>
@@ -16,6 +19,8 @@ struct Pack {
     std::string id,locale,name,version,profile,idxSha,binSha;
     std::uint64_t idxSize=0,binSize=0;
     Path root;
+    std::optional<RoomLabels::Bank> rooms;
+    std::string manifestSha;
 };
 inline bool PlainDirectory(const Path& p){
     const auto a=GetFileAttributesW(p.c_str());
@@ -42,7 +47,8 @@ inline std::optional<Json> Read(const Path& path){
     if(LocalJsonStore::Read(path,bytes)!=LocalJsonStore::ReadState::Valid||bytes.size()>32768)return {};
     try{
         std::vector<std::set<std::string>> objects;bool duplicate=false;
-        auto cb=[&](int,Json::parse_event_t e,Json& value){
+        auto cb=[&](int depth,Json::parse_event_t e,Json& value){
+            if(depth>12)throw 1;
             if(e==Json::parse_event_t::object_start)objects.emplace_back();
             else if(e==Json::parse_event_t::key){if(objects.empty()||!objects.back().insert(value.get<std::string>()).second)duplicate=true;}
             else if(e==Json::parse_event_t::object_end){if(objects.empty())duplicate=true;else objects.pop_back();}
@@ -59,10 +65,25 @@ inline bool HasSize(const Path& path,std::uint64_t bytes){
     LARGE_INTEGER size{};const bool ok=LocalJsonStore::SinglePlain(h)&&GetFileSizeEx(h,&size)&&size.QuadPart>0&&static_cast<std::uint64_t>(size.QuadPart)==bytes;
     CloseHandle(h);return ok;
 }
+inline std::string ManifestDigest(const Json& j){
+    auto bytes=j.dump();
+    unsigned char digest[32]{};
+    BCRYPT_ALG_HANDLE alg=nullptr;
+    if(BCryptOpenAlgorithmProvider(&alg,BCRYPT_SHA256_ALGORITHM,nullptr,0)<0)return {};
+    const auto status=BCryptHash(alg,nullptr,0,reinterpret_cast<PUCHAR>(bytes.data()),static_cast<ULONG>(bytes.size()),digest,32);
+    BCryptCloseAlgorithmProvider(alg,0);
+    if(status<0)return {};
+    constexpr char hex[]="0123456789abcdef";
+    std::string result;
+    for(auto c:digest){result+=hex[c>>4];result+=hex[c&15];}
+    return result;
+}
 inline std::optional<Pack> Parse(const Path& root){
     if(!PlainDirectory(root))return {};
     try{
-        auto j=Read(root/L"manifest.json");if(!j||j->size()!=10||j->at("schema")!=1||j->at("type")!="language")return {};
+        auto j=Read(root/L"manifest.json");if(!j||j->at("type")!="language")return {};
+        const bool extended=j->at("schema").is_number_unsigned()&&j->at("schema")==2;
+        if(extended?j->size()!=11:(j->size()!=10||j->at("schema")!=1))return {};
         Pack p; p.root=root;p.id=j->at("id").get<std::string>();p.locale=j->at("locale").get<std::string>();
         p.name=j->at("name").get<std::string>();p.version=j->at("version").get<std::string>();p.profile=j->at("profile").get<std::string>();
         const auto& idx=j->at("idx");const auto& bin=j->at("bin");
@@ -73,6 +94,13 @@ inline std::optional<Pack> Parse(const Path& root){
            !Text(p.name,128)||!Text(p.version,32)||!Token(p.profile,64)||!Digest(p.idxSha)||!Digest(p.binSha)||
            !p.idxSize||p.idxSize>64u*1024u*1024u||!p.binSize||p.binSize>4ull*1024ull*1024ull*1024ull)return {};
         if(!HasSize(root/L"LINKDATA_PATCH.IDX",p.idxSize)||!HasSize(root/L"LINKDATA_PATCH.BIN",p.binSize))return {};
+        if(extended){
+            RoomLabels::Bank bank{};
+            if(p.profile!="steam-eu-1-7-3d"||!RoomLabels::Decode(j->at("room_labels"),bank))return {};
+            p.manifestSha=ManifestDigest(*j);
+            if(!Digest(p.manifestSha))return {};
+            p.rooms=bank;
+        }
         return p;
     }catch(...){return {};}
 }
@@ -91,8 +119,10 @@ inline std::vector<Pack> Discover(const Path& root){
     return packs;
 }
 inline Json Identity(const Pack& p){
-    return {{"id",p.id},{"locale",p.locale},{"version",p.version},{"profile",p.profile},
+    Json result={{"id",p.id},{"locale",p.locale},{"version",p.version},{"profile",p.profile},
             {"idx_sha256",p.idxSha},{"bin_sha256",p.binSha},{"idx_size",p.idxSize},{"bin_size",p.binSize}};
+    if(p.rooms)result["manifest_sha256"]=p.manifestSha;
+    return result;
 }
 inline std::string Selected(const Path& root,const std::vector<Pack>& packs){
     if(!PlainDirectory(root)||!PlainDirectory(root.parent_path()))return {};

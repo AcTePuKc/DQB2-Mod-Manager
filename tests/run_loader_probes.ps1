@@ -37,8 +37,8 @@ if($LASTEXITCODE -ne 0){throw 'Probe failed: save_recovery_apply_probe'}
 
 
 
-foreach($name in @('local_json_store_probe','game_profile_probe','save_trace_probe')){
-    $extra=if($name -eq 'save_trace_probe'){' "'+$root+'\src\logger.cpp"'}else{''}
+foreach($name in @('local_json_store_probe','game_profile_probe','save_trace_probe','room_archive_probe')){
+    $extra=if($name -in @('save_trace_probe','room_archive_probe')){' "'+$root+'\src\logger.cpp"'}else{''}
     Compile $name ('/W4 /WX "'+$PSScriptRoot+'\'+$name+'.cpp"'+$extra+' /Fo"'+$out+'\\" /Fe"'+$out+'\'+$name+'.exe"')
     $exe=Join-Path $out ($name+'.exe')
     if($name -eq 'game_profile_probe'){
@@ -50,6 +50,9 @@ foreach($name in @('local_json_store_probe','game_profile_probe','save_trace_pro
 Compile 'localization_pack_probe' ('/W4 /WX "'+$PSScriptRoot+'\localization_pack_probe.cpp" /Fo"'+$out+'\\" /Fe"'+$out+'\localization_pack_probe.exe"')
 & (Join-Path $out 'localization_pack_probe.exe') (Join-Path $out 'language-packs-synthetic')
 if($LASTEXITCODE -ne 0){throw 'Probe failed: localization_pack_probe'}
+Compile 'room_labels_probe' ('/utf-8 /W4 /WX "'+$PSScriptRoot+'\room_labels_probe.cpp" /Fo"'+$out+'\\" /Fe"'+$out+'\room_labels_probe.exe"')
+& (Join-Path $out 'room_labels_probe.exe') (Join-Path $out 'room-labels-synthetic') (Join-Path $root 'docs\room-labels.example.json')
+if($LASTEXITCODE -ne 0){throw 'Probe failed: room_labels_probe'}
 $localeArgs='/W4 /WX /DNOMINMAX /I"'+$root+'\src" /I"'+$root+'\vendor\json" "'+$PSScriptRoot+'\mod_locale_probe.cpp" "'+$root+'\src\mod_locale.cpp" "'+$root+'\src\logger.cpp"'
 Compile 'mod_locale_probe' ($localeArgs+' /Fo"'+$out+'\\" /Fe"'+$out+'\mod_locale_probe.exe"')
 & (Join-Path $out 'mod_locale_probe.exe') (Join-Path $out 'locale-synthetic')

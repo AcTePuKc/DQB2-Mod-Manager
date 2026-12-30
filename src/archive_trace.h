@@ -7,6 +7,7 @@ struct VerifiedWrite { Result boundary;Scope scope;Fingerprint fingerprint; };
 namespace ArchiveTrace {
 // Optional diagnostic only. Never run from DllMain or change file paths.
 void Start();
+void ServiceRooms(bool shutdown);
 void Mark(const char* phase);
 void Flush();
 // Owner-thread world update; result contains private digests, never log them.

@@ -23,6 +23,9 @@ for name, relative in files.items():
     s=p.stat()
     if not stat.S_ISREG(s.st_mode) or s.st_nlink!=1 or not 0<s.st_size<64*1024*1024: raise ValueError("Invalid source size/type")
     data=p.read_bytes()
+    for encoding in ("utf-8", "utf-16le"):
+        if str(ROOT).encode(encoding).lower() in data.lower():
+            raise ValueError("Local checkout path found in release file")
     if name.endswith(".exe"):
         if data[:2]!=b"MZ" or len(data)<64: raise ValueError("Invalid EXE")
         pe=struct.unpack_from("<I",data,0x3c)[0]

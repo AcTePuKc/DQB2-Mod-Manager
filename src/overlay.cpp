@@ -2332,10 +2332,12 @@ void RunMainThread(HMODULE selfModule) {
 
     while (!g_shutdownRequested.load()) {
         ArchiveTrace::Flush();
+        ArchiveTrace::ServiceRooms(false);
         Sleep(100);
     }
     ArchiveTrace::Flush();
 
+    ArchiveTrace::ServiceRooms(true);
     ModManager::Instance().Shutdown();
     MH_DisableHook(MH_ALL_HOOKS);
     MH_Uninitialize();
