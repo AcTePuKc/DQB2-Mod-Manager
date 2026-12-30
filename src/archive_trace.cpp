@@ -14,6 +14,7 @@
 #pragma comment(lib, "bcrypt.lib")
 #ifdef DQB2_ENABLE_ARCHIVE_REDIRECT
 #include "localization_pack.h"
+#include "room_image.h"
 #include <array>
 #include <mutex>
 #include <string>
@@ -530,6 +531,7 @@ std::wstring gameRoot,cacheIdx,cacheBin;
 std::vector<LocalizationPack::Pack> packs;
 bool packagesDiscovered=false;
 std::string requestedPack,activePack;
+std::optional<RoomLabels::Bank> startupRooms;
 std::atomic<const char*> effectiveLanguage{"en"};
 constexpr const char* supportedLanguageProfile="steam-eu-1-7-3d";
 HANDLE pinIdx=INVALID_HANDLE_VALUE,pinBin=INVALID_HANDLE_VALUE;
@@ -593,7 +595,7 @@ bool ChooseCache(){
     pinIdx=OpenPinned(cacheIdx,it->idxSha.c_str(),it->idxSize);
     pinBin=OpenPinned(cacheBin,it->binSha.c_str(),it->binSize);
     if(pinIdx==INVALID_HANDLE_VALUE||pinBin==INVALID_HANDLE_VALUE){Vanilla("local cache pair verification failed");return false;}
-    activePack=it->id;effectiveLanguage.store(it->locale.c_str(),std::memory_order_release);
+    activePack=it->id;startupRooms=current->rooms;effectiveLanguage.store(it->locale.c_str(),std::memory_order_release);
     decision=Decision::Redirect;startupDetail.store("Local cache verified; opening archive pair");Record("verified clean original and pinned language cache pair",false);return true;
 }
 HANDLE RouteOpen(const char* name,LPCWSTR path,DWORD access,DWORD share,LPSECURITY_ATTRIBUTES sa,DWORD disposition,DWORD attrs,HANDLE tmpl,DWORD before){
@@ -799,5 +801,31 @@ bool BackupVerifiedWorld(const std::wstring&){return false;}
 std::vector<LocalizationStatus> GetLocalizationStatuses(){return {};}
 const char* EffectiveLocale(){return "en";}
 bool SetLocalizationRequested(const std::string&,bool){return false;}
+#endif
+}
+
+void ArchiveTrace::ServiceRooms(bool shutdown){
+#if defined(DQB2_ENABLE_ARCHIVE_TRACE) && defined(DQB2_ENABLE_ARCHIVE_REDIRECT)
+    static RoomLabels::Session<RoomLabels::Image> session;
+    static RoomLabels::Image image;
+    static bool refused=false,announced=false;
+    std::lock_guard<std::mutex> lock(pairMutex);
+    if(shutdown){
+        if(!session.stop(image))startupDetail.store("Room label rollback incomplete or foreign owner");
+        return;
+    }
+    if(!startupRooms||refused)return;
+    const bool ready=RoomLabels::ArchivesReady(decision==Decision::Redirect,!activePack.empty(),
+        pinIdx!=INVALID_HANDLE_VALUE,pinBin!=INVALID_HANDLE_VALUE,activeMask.load());
+    if(!ready && !announced)return;
+    if(!session.tick(image,&*startupRooms,ready)){
+        refused=true;
+        startupDetail.store("Room labels refused or ownership lost. Restart required");
+    }else if(!announced){
+        announced=true;
+        startupDetail.store("Room labels active (27)");
+    }
+#else
+    (void)shutdown;
 #endif
 }

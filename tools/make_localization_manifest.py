@@ -44,12 +44,47 @@ def pair(path, limit):
     return {"size": before.st_size, "sha256": digest.hexdigest()}
 
 
+def unique(pairs):
+    obj = dict(pairs)
+    if len(pairs) != len(obj):
+        raise ValueError("Duplicate descriptor key")
+    return obj
+
+
+def room_labels(path):
+    if plain(path).st_size > 32768:
+        raise ValueError("Oversized descriptor")
+    obj = json.loads(path.read_text(encoding="utf-8-sig"), object_pairs_hook=unique)
+    groups = {"sizes": {"tiny", "small", "large", "enormous"},
+              "ambience": {"cute", "cool", "natural", "flamboyant", "cheeky"}}
+
+    def exact(value, keys):
+        if not isinstance(value, dict) or set(value) != keys:
+            raise ValueError("Missing or unexpected room label key")
+
+    exact(obj, {"encoding", *groups})
+    if obj["encoding"] != "eu-carrier-v1":
+        raise ValueError("Unsupported room label encoding")
+    for group, keys in groups.items():
+        exact(obj[group], keys)
+        for key, forms in obj[group].items():
+            exact(forms, {"M", "F", "N"})
+            for slot, text in forms.items():
+                if (not isinstance(text, str) or not 2 <= len(text) <= 17
+                        or len(text.encode("utf-8")) > 31 or text.startswith(" ")
+                        or not text.endswith(" ") or "  " in text
+                        or not re.fullmatch(r"[ A-Za-zÀ-ÖØ-öø-ÿŒœ℃☆♥♫○]+", text)):
+                    raise ValueError(f"Invalid room label {group}.{key}.{slot}")
+    return obj
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--name", required=True)
     parser.add_argument("--locale", required=True)
     parser.add_argument("--version", required=True)
+    parser.add_argument("--room-labels", type=Path, help="Validated EU carrier descriptor for schema 2")
     args = parser.parse_args()
     try:
         directory = args.directory.absolute()
@@ -66,6 +101,8 @@ def main():
             "idx": pair(directory / "LINKDATA_PATCH.IDX", 64 * 1024 * 1024),
             "bin": pair(directory / "LINKDATA_PATCH.BIN", 4 * 1024 * 1024 * 1024),
         }
+        if args.room_labels:
+            manifest.update(schema=2, room_labels=room_labels(args.room_labels))
         # Exclusive creation: an existing manifest is never overwritten.
         with (directory / "manifest.json").open("x", encoding="utf-8", newline="\n") as f:
             json.dump(manifest, f, ensure_ascii=False, indent=2)
@@ -73,7 +110,7 @@ def main():
             f.flush()
             os.fsync(f.fileno())
         print("Created manifest.json only; activation remains an explicit player choice.")
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, RecursionError) as exc:
         parser.exit(1, f"Refused: {exc}\n")
 
 
