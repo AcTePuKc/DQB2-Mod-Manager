@@ -77,7 +77,7 @@ cl /nologo /c /O2 /MD /W3 /DMINIZ_NO_ARCHIVE_APIS /DMINIZ_NO_DEFLATE_APIS /DMINI
 if errorlevel 1 exit /b 1
 
 echo [2/3] Compiling Dear ImGui + DQB2 Mod Manager (C++17)...
-cl /nologo /MP /c /O2 /MD /EHsc /std:c++17 /W3 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /DDQB2_COMPANION_HOST /DIMGUI_USER_CONFIG=\"dqb2_imgui_config.h\" $traceDefine ^
+cl /nologo /MP /c /O2 /MD /EHsc /std:c++17 /FIrelease_assert.h /W3 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /DDQB2_COMPANION_HOST /DIMGUI_USER_CONFIG=\"dqb2_imgui_config.h\" $traceDefine ^
   /I"." /I"..\..\src" /I"..\..\vendor\imgui" /I"..\..\vendor\minhook" /I"..\..\vendor\json" /I"..\..\vendor\miniz" /DMINIZ_NO_ARCHIVE_APIS /DMINIZ_NO_DEFLATE_APIS /DMINIZ_NO_ZLIB_COMPATIBLE_NAMES ^
   "..\..\vendor\imgui\imgui.cpp" ^
   "..\..\vendor\imgui\imgui_draw.cpp" ^
@@ -114,15 +114,15 @@ if errorlevel 1 (
   exit /b 1
 )
 echo [4/4] Building independent World Clock mod...
-cl /nologo /LD /O2 /MT /EHsc /std:c++17 /W3 /DNOMINMAX /I"..\..\src" /I"..\..\vendor\json" "..\..\packages\WorldClock\world_clock.cpp" /Fe:"$clockOut\world_clock.dll"
+cl /nologo /LD /O2 /MT /EHsc /std:c++17 /FIrelease_assert.h /W3 /DNOMINMAX /I"..\..\src" /I"..\..\vendor\json" "..\..\packages\WorldClock\world_clock.cpp" /Fe:"$clockOut\world_clock.dll"
 if errorlevel 1 exit /b 1
 dumpbin /EXPORTS "$clockOut\world_clock.dll" | findstr /C:"DQB2Mod_QueryV1" >nul
 if errorlevel 1 exit /b 1
 echo [5/6] Building independent Life Sim companion...
-cl /nologo /LD /O2 /MD /EHsc /std:c++17 /W3 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /DDQB2_COMPANION_PLUGIN /DIMGUI_USER_CONFIG=\"dqb2_imgui_config.h\" /I"." /I"..\..\src" /I"..\..\vendor\imgui" /I"..\..\vendor\json" "..\..\packages\VillagerLifeSim\entry.cpp" "..\..\src\mods\villager_life_sim.cpp" "..\..\src\mods\villager_dialogue.cpp" "..\..\src\mods\villager_dialogue_expanded.cpp" "$out\dinput8.lib" user32.lib /Fe:"$lifeOut\villager_life_sim.dll"
+cl /nologo /LD /O2 /MD /EHsc /std:c++17 /FIrelease_assert.h /W3 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /DDQB2_COMPANION_PLUGIN /DIMGUI_USER_CONFIG=\"dqb2_imgui_config.h\" /I"." /I"..\..\src" /I"..\..\vendor\imgui" /I"..\..\vendor\json" "..\..\packages\VillagerLifeSim\entry.cpp" "..\..\src\mods\villager_life_sim.cpp" "..\..\src\mods\villager_dialogue.cpp" "..\..\src\mods\villager_dialogue_expanded.cpp" "$out\dinput8.lib" user32.lib /Fe:"$lifeOut\villager_life_sim.dll"
 if errorlevel 1 exit /b 1
 echo [6/6] Building independent Quests companion...
-cl /nologo /LD /O2 /MD /EHsc /std:c++17 /W3 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /DDQB2_COMPANION_PLUGIN /DIMGUI_USER_CONFIG=\"dqb2_imgui_config.h\" /I"." /I"..\..\src" /I"..\..\vendor\imgui" /I"..\..\vendor\json" "..\..\packages\VillagerQuests\entry.cpp" "..\..\src\mods\villager_quests_mod.cpp" "..\..\src\mods\villager_quest_catalog.cpp" "..\..\src\mods\villager_dialogue.cpp" "..\..\src\mods\villager_dialogue_expanded.cpp" "$out\dinput8.lib" user32.lib /Fe:"$questsOut\villager_quests.dll"
+cl /nologo /LD /O2 /MD /EHsc /std:c++17 /FIrelease_assert.h /W3 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /DDQB2_COMPANION_PLUGIN /DIMGUI_USER_CONFIG=\"dqb2_imgui_config.h\" /I"." /I"..\..\src" /I"..\..\vendor\imgui" /I"..\..\vendor\json" "..\..\packages\VillagerQuests\entry.cpp" "..\..\src\mods\villager_quests_mod.cpp" "..\..\src\mods\villager_quest_catalog.cpp" "..\..\src\mods\villager_dialogue.cpp" "..\..\src\mods\villager_dialogue_expanded.cpp" "$out\dinput8.lib" user32.lib /Fe:"$questsOut\villager_quests.dll"
 if errorlevel 1 exit /b 1
 echo Build OK: core and three independent packages
 "@

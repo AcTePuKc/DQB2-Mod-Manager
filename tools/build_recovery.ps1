@@ -13,7 +13,7 @@ $cmd=Join-Path $obj 'compile.cmd'
 call "$vc" >nul 2>&1
 if errorlevel 1 exit /b 1
 cd /d "$root" || exit /b 1
-cl /nologo /MT /O2 /EHsc /std:c++17 /W4 /WX /DNOMINMAX /I"src" "tools\save_recovery.cpp" /Fo"$obj\\" /Fe"$out\DQB2-Save-Recovery.exe"
+cl /nologo /MT /O2 /EHsc /std:c++17 /FIrelease_assert.h /W4 /WX /DNOMINMAX /I"src" "tools\save_recovery.cpp" /Fo"$obj\\" /Fe"$out\DQB2-Save-Recovery.exe"
 exit /b %errorlevel%
 "@ | Set-Content -LiteralPath $cmd -Encoding ascii
 & cmd.exe /d /c $cmd
