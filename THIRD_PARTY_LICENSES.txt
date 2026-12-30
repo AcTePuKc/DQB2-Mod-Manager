@@ -1,0 +1,29 @@
+THIRD-PARTY OPEN-SOURCE LICENSES
+================================
+
+This SDK bundles the following unmodified open-source libraries under vendor\
+so contributors can build dinput8.dll out-of-the-box without version mismatches:
+
+1. Dear ImGui (vendor\imgui\)
+   License: MIT License
+   Copyright (c) 2014-2025 Omar Cornut
+   https://github.com/ocornut/imgui
+
+2. MinHook - Minimalistic x86/x64 API Hooking Library (vendor\minhook\)
+   License: BSD 2-Clause License
+   Copyright (c) 2009-2017 Tsuda Kageyu
+   https://github.com/TsudaKageyu/minhook
+
+3. JSON for Modern C++ / nlohmann::json (vendor\json\json.hpp)
+   License: MIT License
+   Copyright (c) 2013-2025 Niels Lohmann
+   https://github.com/nlohmann/json
+
+4. miniz (vendor\miniz), 3.1.0
+   License: MIT, full text in vendor/miniz/LICENSE
+   Copyright 2013-2014 RAD Game Tools and Valve Software
+   Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC
+   https://github.com/richgel999/miniz/releases/tag/3.1.0
+   Release commit 174573d60290f447c13a2b1b3405de2b96e27d6c
+   Amalgamated release archive SHA-256: f9d3e769ec5fd5583955a3c22eea457fe806be0d507805966d1a5b0410c77dda
+   Build only enables the bounded inflate API; no zip or deflate API.

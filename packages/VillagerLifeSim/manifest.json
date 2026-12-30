@@ -1,0 +1,21 @@
+{
+  "id": "villager_life_sim",
+  "name": "Villager Life Sim (Aging & Families)",
+  "author": "jerue963410Ai",
+  "version": "3.5.2",
+  "description": "Villager aging, relationships, families, gifts and dialogue.",
+  "type": "runtime-plugin",
+  "api": 2,
+  "sdk": "companion-cpp-v1",
+  "lifecycle": "runtime",
+  "gameProfile": "steam-eu-1.7.3d",
+  "saveImpact": "persistent",
+  "entrypoint": "villager_life_sim.dll",
+  "defaultEnabled": false,
+  "requires": [],
+  "optional": [
+    "time_and_clock"
+  ],
+  "priority": 0,
+  "homepage": "https://www.nexusmods.com/dragonquestbuilders2/mods/8"
+}

@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""Create metadata for a locally generated, data-only DQB2 language cache.
+
+This authoring tool never copies the game archives, modifies the game,
+or activates a package. It does not certify that translations are valid.
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+
+
+def plain(path: Path, directory=False):
+    s = path.lstat()
+    if getattr(s, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400):
+        raise ValueError(f"Reparse point refused: {path.name}")
+    if directory and not stat.S_ISDIR(s.st_mode):
+        raise ValueError("Expected a directory")
+    if not directory and (not stat.S_ISREG(s.st_mode) or s.st_nlink != 1):
+        raise ValueError(f"Expected a single-link regular file: {path.name}")
+    return s
+
+
+def token(value, limit, minimum=1):
+    if not minimum <= len(value) <= limit or not re.fullmatch(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", value):
+        raise ValueError(f"Invalid token: {value!r}")
+    return value
+
+
+def pair(path, limit):
+    before = plain(path)
+    if not 0 < before.st_size <= limit:
+        raise ValueError(f"Invalid size: {path.name}")
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    after = plain(path)
+    if (before.st_size, before.st_mtime_ns, before.st_ino) != (after.st_size, after.st_mtime_ns, after.st_ino):
+        raise ValueError(f"File changed during hashing: {path.name}")
+    return {"size": before.st_size, "sha256": digest.hexdigest()}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("--name", required=True)
+    parser.add_argument("--locale", required=True)
+    parser.add_argument("--version", required=True)
+    args = parser.parse_args()
+    try:
+        directory = args.directory.absolute()
+        plain(directory, True)
+        pack_id = token(directory.name, 64)
+        locale = token(args.locale, 16, 2)
+        for value, limit in [(args.name, 128), (args.version, 32)]:
+            if not value or len(value.encode("utf-8")) > limit or any(ord(c) < 32 or ord(c) == 127 for c in value):
+                raise ValueError("Invalid package name or version")
+        manifest = {
+            "schema": 1, "type": "language", "id": pack_id,
+            "name": args.name, "locale": locale, "version": args.version,
+            "profile": "steam-eu-1-7-3d", "restart_required": True,
+            "idx": pair(directory / "LINKDATA_PATCH.IDX", 64 * 1024 * 1024),
+            "bin": pair(directory / "LINKDATA_PATCH.BIN", 4 * 1024 * 1024 * 1024),
+        }
+        # Exclusive creation: an existing manifest is never overwritten.
+        with (directory / "manifest.json").open("x", encoding="utf-8", newline="\n") as f:
+            json.dump(manifest, f, ensure_ascii=False, indent=2)
+            f.write("\n")
+            f.flush()
+            os.fsync(f.fileno())
+        print("Created manifest.json only; activation remains an explicit player choice.")
+    except (OSError, ValueError) as exc:
+        parser.exit(1, f"Refused: {exc}\n")
+
+
+if __name__ == "__main__":
+    main()

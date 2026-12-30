@@ -1,0 +1,122 @@
+# DQB2 Mod Manager — Windows beta candidate
+
+## English
+
+**This is a beta for backed-up saves, not a guarantee of safe mod removal.**
+The manager, World Clock, Life Sim, Quests and optional interface
+translations are separate packages. Install only the items you want.
+
+### Install the manager
+
+1. Close Dragon Quest Builders 2. In Steam: right-click the game > Manage >
+   Browse local files. This is the folder containing DQB2_EU.exe,
+   DQB2.exe or DQB2_AS.exe.
+2. If dinput8.dll already exists, stop. It may be an FPS unlocker or another
+   loader. Back up the original DLL separately and do not overwrite an
+   unknown proxy. Make a backup of your saves.
+3. Extract the **DQB2-Mod-Manager** ZIP into the game folder. The ZIP
+   contains the loader DLL, not any gameplay mod. The manager creates its
+   own mods directory on the first launch.
+4. Start the game normally through Steam. The small Mods indicator appears
+   on the title screen. F1 or Insert opens the manager in-game.
+
+No Python, PowerShell or separate launcher is required for this ZIP.
+The loader and C++ companions need the Microsoft Visual C++ x64 runtime
+matching Visual Studio 2022. If Windows reports a missing MSVCP140 or
+VCRUNTIME140 DLL, install the official x64 Visual C++ Redistributable
+from Microsoft; do not download individual DLLs from unofficial sites.
+
+The loader menu was tested on all three official executable names.
+These native gameplay packages and archive routing are restricted to the
+verified Steam EU build. Unsupported editions will not activate them.
+
+### Install and enable optional mods
+
+Close the game. Extract each desired mod ZIP to the same game folder,
+preserving its mods subdirectory. Do not mix the C++ companion DLLs
+from different loader builds. Restart normally, then enable the mod in F1.
+Mods are discovered without executing their native code. A new package
+does not activate itself.
+
+Life Sim and Quests are experimental persistent mods. Back up your native
+saves and the manager's mods/revision-preview directory **together** while
+the game is closed. To enable a persistent mod, load the intended save and
+confirm the backup. Only allow fresh mod state if you explicitly want a new
+state when no exact validated snapshot exists. Mod activation is per world;
+returning to the title retires the active persistent instances. Disabling
+one mod does not undo game changes already saved by the game itself.
+
+### Language packs
+
+A language author must supply a data-only manifest and instructions or
+a builder that generates the archive pair from your own installed game.
+Do not copy LINKDATA files from another player's game. Once a compatible
+local package is present, start normally, select it under Startup packages
+in F1, close the game, and start it again. It should now use the chosen
+language. Changing the choice again also requires a restart. The optional
+Bulgarian interface JSON catalogs can be extracted independently; these
+do not translate the original game by themselves.
+
+### Remove or recover
+
+Close the game first. Disable runtime mods before removing their own
+package directory; keep private state and saves backed up. To remove the
+manager, back up its mods directory and remove only the dinput8.dll you
+installed from this ZIP. If you replaced an older proxy, restore your
+own verified original backup. Never remove original game files or native
+save files. Restoring an unmodded game state may require restoring a
+pre-mod save backup and the matching mod state.
+
+There is no remote diagnostic upload. Logs and mod state may contain
+character names and private details. Do not upload them unredacted.
+The loader and plugins are native unsandboxed code. Only use trusted DLLs.
+
+Manual save capture, exact reload and independent disabling were verified.
+Actual companion autosaves and unusual travel transitions remain beta
+coverage. Never consider the removal of a persistent mod a save rollback.
+
+## Български
+
+**Това е бета версия. Направи резервно копие на записите си.**
+Зареждачът, часовникът, Life Sim, Quests и преводите на интерфейса се
+предлагат отделно.
+
+1. Затвори играта. В Steam избери играта > Manage > Browse local files.
+2. Ако вече има dinput8.dll, не го заменяй на сляпо. Може да е друг мод.
+   Направи резервно копие на оригиналната DLL и на записите.
+3. Разархивирай архива на зареждача в папката на играта. Стартирай
+   нормално през Steam. F1 или Insert отваря мениджъра.
+4. За останалите модове: затвори играта, разархивирай желания пакет в
+   същата папка и стартирай отново. Активирай избрания мод от F1.
+
+Не са нужни Python, PowerShell или отделен стартер. На Windows може да е
+необходим официалният Microsoft Visual C++ x64 Redistributable.
+
+Езиковите пакети се активират от менюто Startup packages. Първо стартирай
+играта, включи пакета, затвори я и я стартирай наново. Преводите на
+интерфейса на модовете са отделни JSON файлове. Не съдържат превода на
+самата игра. Езиковият кеш трябва да бъде създаден от твоите собствени
+инсталирани игрови файлове.
+
+Life Sim и Quests са експериментални. Направи общо резервно копие на
+записите и данните на модовете в mods/revision-preview, докато играта е
+затворена. В зареден свят потвърди копието, преди да включиш мод.
+Не разрешавай ново състояние, ако искаш да възстановиш старото.
+Изключването на мод не отменя промени, които играта вече е записала.
+
+За премахване: затвори играта, запази данните и премахни само файловете
+на съответния пакет. За зареждача премахни само неговия dinput8.dll.
+Не изтривай оригиналните игрови файлове или записи.
+
+Менюто на зареждача е проверено с трите версии на EXE файла. Нативните
+модове и езиковите пакети са ограничени до проверената Steam EU версия.
+Ръчният запис и възстановяване са проверени с реалните модове.
+Автоматичните записи с активни модове и необичайните преходи остават
+част от допълнителното бета тестване. Не споделяй лични записи или логове.
+
+## Credits
+
+Original SDK and Life Sim / Quests: jerue963410Ai (MIT).
+Community loader changes and integration: AcTePuKc.
+The original MIT license and third-party license notices accompany each
+archive. No original game files, saves or cache archives are distributed.

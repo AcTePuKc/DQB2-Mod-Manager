@@ -1,0 +1,21 @@
+{
+  "id": "villager_quests",
+  "name": "Villager Quests & Requests",
+  "author": "jerue963410Ai",
+  "version": "1.3.1",
+  "description": "Background-correlated villager quests and requests.",
+  "type": "runtime-plugin",
+  "api": 2,
+  "sdk": "companion-cpp-v1",
+  "lifecycle": "runtime",
+  "gameProfile": "steam-eu-1.7.3d",
+  "saveImpact": "persistent",
+  "entrypoint": "villager_quests.dll",
+  "defaultEnabled": false,
+  "requires": [],
+  "optional": [
+    "villager_life_sim"
+  ],
+  "priority": 0,
+  "homepage": "https://www.nexusmods.com/dragonquestbuilders2/mods/8"
+}

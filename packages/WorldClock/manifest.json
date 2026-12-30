@@ -1,0 +1,16 @@
+{
+  "id": "time_and_clock",
+  "name": "World Clock & Time Tweaks",
+  "version": "1.0.0",
+  "author": "DQB2 Mod Loader",
+  "description": "Shows a subtle in-game clock HUD and lets you freeze, skip, or speed up time of day.",
+  "type": "runtime-plugin",
+  "lifecycle": "runtime",
+  "gameProfile": "steam-eu-1.7.3d",
+  "saveImpact": "native",
+  "api": 1,
+  "entrypoint": "world_clock.dll",
+  "defaultEnabled": true,
+  "requires": [],
+  "homepage": "https://www.nexusmods.com/dragonquestbuilders2/mods/9"
+}

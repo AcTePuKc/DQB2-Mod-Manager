@@ -1,0 +1,14 @@
+{
+  "id": "example_community_mod",
+  "name": "Example Community Plugin",
+  "author": "YourName",
+  "version": "1.0.0",
+  "description": "Example external plugin using the legacy C exports.",
+  "type": "runtime-plugin",
+  "api": 3,
+  "sdk": "legacy-c-v1",
+  "lifecycle": "runtime",
+  "entrypoint": "MyDQB2Mod.dll",
+  "defaultEnabled": false,
+  "saveImpact": "none"
+}
