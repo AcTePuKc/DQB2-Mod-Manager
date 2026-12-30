@@ -654,9 +654,9 @@ void ModManager::RenderTitleScreenModPanel(bool& titlePanelMinimized, bool& full
 void ModManager::RenderFullManagerWindow(bool& menuOpen) {
     ImGuiIO& io = ImGui::GetIO();
     const float winW=(std::max)(320.0f,(std::min)(1100.0f,io.DisplaySize.x-48.0f));
-    const float winH=(std::max)(280.0f,(std::min)(660.0f,io.DisplaySize.y-48.0f));
+    const float winH=ModListLayout::FullWindowDefaultHeight(io.DisplaySize.y);
     ImGui::SetNextWindowSize(ImVec2(winW,winH),ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSizeConstraints(ImVec2((std::min)(640.0f,winW),(std::min)(400.0f,winH)),ImVec2((std::max)(winW,io.DisplaySize.x-24), (std::max)(winH,io.DisplaySize.y-24)));
+    ImGui::SetNextWindowSizeConstraints(ImVec2((std::min)(640.0f,winW),(std::min)(400.0f,winH)),ImVec2((std::max)(winW,io.DisplaySize.x-24), ModListLayout::FullWindowMaxHeight(io.DisplaySize.y)));
     ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x*0.5f,io.DisplaySize.y*0.5f),ImGuiCond_FirstUseEver,ImVec2(0.5f,0.5f));
     ImGui::PushStyleColor(ImGuiCol_Border,DQB2Overlay::UiColor(0xF5F0E6));
     const bool native=DQB2Overlay::NativeChromeReady();
@@ -677,7 +677,11 @@ void ModManager::RenderFullManagerWindow(bool& menuOpen) {
                 const auto locales=ArchiveTrace::GetLocalizationStatuses();
                 if(!locales.empty()){
                     ImGui::TextColored(DQB2Overlay::UiColor(0xFFE5A0),"%s",ML("startup","Startup packages"));
-                    for(const auto& locale:locales)DrawStartupLocalization(locale);ImGui::Separator();
+                    if(ModListLayout::BeginStartupList()){
+                        for(const auto& locale:locales)DrawStartupLocalization(locale);
+                    }
+                    ImGui::EndChild();
+                    ImGui::Separator();
                 }
                 ImGui::TextColored(DQB2Overlay::UiColor(0xFFE5A0),"%s",ML("runtime","Runtime mods"));
                 MutedWrapped(ML("order_hint","List positions are stable. Order shows the actual dependency-resolved loading order."));
