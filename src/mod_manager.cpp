@@ -720,6 +720,23 @@ void ModManager::RenderFullManagerWindow(bool& menuOpen) {
                 if(changed)SaveConfig();
                 ImGui::EndTabItem();
             }
+            if(ImGui::BeginTabItem(MLID("settings","Settings","tab_settings").c_str())){
+                ImGui::BeginChild("ManagerSettings",ImVec2(0,0),false);
+                const auto* lifeSim=FindModById("villager_life_sim");
+                const auto* quests=FindModById("villager_quests");
+                const auto* skills=FindModById("skill_tree");
+                const bool nearby=(lifeSim&&lifeSim->IsEnabled())||(quests&&quests->IsEnabled());
+                if(nearby||(skills&&skills->IsEnabled())){
+                    ImGui::TextColored(DQB2Overlay::UiColor(0xFFE5A0),"%s",ML("hotkeys","In-Game Quick Window Hotkeys"));RenderHotkeyPickers();ImGui::Spacing();
+                    if(nearby){
+                        ImGui::Separator();
+                        if(!IsOnTitleScreen()){ImGui::TextWrapped("%s",ML("nearby_position","Nearby Villager Action Bar Position ([Q]/[T]/[U]/[K])"));RenderPromptBarPositionSettings();}
+                        else MutedWrapped(ML("nearby_in_game","Nearby Villager settings are available in-game."));
+                    }
+                }else MutedWrapped(ML("settings_no_mods","No active mods with additional settings."));
+                ImGui::EndChild();ImGui::EndTabItem();
+            }
+            if(ImGui::BeginTabItem(MLID("diagnostics","Diagnostics","tab_diagnostics").c_str())){RenderDiagnosticsTab();ImGui::EndTabItem();}
             const ImGuiTabItemFlags detailsFlags=openDetails?ImGuiTabItemFlags_SetSelected:0;openDetails=false;
             if(ImGui::BeginTabItem(MLID("details","Mod details","tab_details").c_str(),nullptr,detailsFlags)){
                 IDQB2Mod* selected=FindModById(selectedId);
@@ -743,22 +760,6 @@ void ModManager::RenderFullManagerWindow(bool& menuOpen) {
                 }
                 ImGui::EndTabItem();
             }
-            if(ImGui::BeginTabItem(MLID("settings","Settings","tab_settings").c_str())){
-                ImGui::BeginChild("ManagerSettings",ImVec2(0,0),false);
-                const auto* lifeSim=FindModById("villager_life_sim");
-                const auto* quests=FindModById("villager_quests");
-                const auto* skills=FindModById("skill_tree");
-                const bool nearby=(lifeSim&&lifeSim->IsEnabled())||(quests&&quests->IsEnabled());
-                if(nearby||(skills&&skills->IsEnabled())){
-                    ImGui::TextColored(DQB2Overlay::UiColor(0xFFE5A0),"%s",ML("hotkeys","In-Game Quick Window Hotkeys"));RenderHotkeyPickers();ImGui::Spacing();
-                    if(nearby){
-                        ImGui::Separator();
-                        if(!IsOnTitleScreen()){ImGui::TextWrapped("%s",ML("nearby_position","Nearby Villager Action Bar Position ([Q]/[T]/[U]/[K])"));RenderPromptBarPositionSettings();}
-                        else MutedWrapped(ML("nearby_in_game","Nearby Villager settings are available in-game."));
-                    }
-                }else MutedWrapped(ML("settings_no_mods","No active mods with additional settings."));
-                ImGui::EndChild();ImGui::EndTabItem();
-            }
             if(ImGui::BeginTabItem(MLID("about","About","tab_about").c_str())){
                 ImGui::TextColored(DQB2Overlay::UiColor(0xFFE5A0),"DQB2 Mod Manager v%s",DQB2ManagerVersion);
                 ImGui::Separator();
@@ -770,7 +771,6 @@ void ModManager::RenderFullManagerWindow(bool& menuOpen) {
                 MutedWrapped(ML("credit_updates","Versions and declared website links are shown in Mod details. Links open only when clicked; no automatic update checks or downloads."));
                 ImGui::EndTabItem();
             }
-            if(ImGui::BeginTabItem(MLID("diagnostics","Diagnostics","tab_diagnostics").c_str())){RenderDiagnosticsTab();ImGui::EndTabItem();}
             ImGui::EndTabBar();
         }
     }
