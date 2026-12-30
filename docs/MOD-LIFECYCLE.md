@@ -95,3 +95,33 @@ a bounded, HTTPS-only release metadata request, compare compatible semantic
 versions (including prereleases), and present a link without downloading or
 executing code. Nexus and GitHub have different versioning semantics; a
 website button does not pretend to compare versions.
+
+
+## Declare save impact in runtime manifests
+
+Every new runtime plugin should declare its saveImpact in its data-only
+manifest. The declaration is not an OS sandbox: native code must be trusted and
+authors must describe any persistent effects honestly.
+
+| Value | Meaning | Examples / obligations |
+| --- | --- | --- |
+| none | No persistent native save changes or mod-owned world state | UI-only overlay or transient camera controls. |
+| native | Changes can be serialized by the game, but there is no manager-owned revision state | Inventory, NPC or world edits. Document irreversible effects and instruct players to make pre-mod backups. |
+| persistent | Mod-owned world state must be coupled to the exact native save revision, and gameplay can also make native changes | Life Sim, Quests. Requires the verified revision adapter, not just a manifest field. |
+
+The current experimental persistent adapter is restricted to the explicitly
+supported same-SDK companions. Arbitrary third-party persistent DLLs remain
+blocked until a public revision API is implemented. A manifest never authorizes
+code execution, claims consent, or makes a save writable. The user can opt in
+for one verified world, or remember consent for the same local save account and
+exact manifest/DLL identity across verified loads. A changed package requires
+new consent. Disabling removes the current account's remembered choice. A fresh
+state is separate from exact restoration and requires explicit permission.
+
+The loader creates a private local backup of the selected native slot and
+existing revision catalog before the first persistent activation in a verified
+world, and refuses activation if it cannot verify the copy. The backup service
+is a loader capability, not a dependent plugin. A future public API may expose
+a bounded request for a verified backup, but no such public callback is yet
+available. A backup is not automatic rollback and must never be uploaded as
+part of a mod release. Keep independent offline backups as well.

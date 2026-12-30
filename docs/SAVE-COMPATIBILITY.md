@@ -195,3 +195,32 @@ compatibility is made. Native stateful packages are EU-only.
 This candidate reuses its bounded diagnostic ring after each drain; genuine
 overflow still fails closed. The catalog is capped at 64 MiB; this is a
 known beta limitation, not an unbounded history or a replacement for backups.
+
+
+## Experimental account consent and local backup service (beta.4)
+
+Before first persistent activation in a verified loaded world, the loader
+copies the known native files in that exact slot and the existing private
+revision catalog. Files are reopened and rehashed; source identity, the
+selected revision and absence of concurrent writes are checked. One verified
+backup is shared by subsequent persistent activations in the same world.
+Failure refuses activation. Remembered authorization is bound to the private
+save account and the exact manifest/DLL identity and may also authorize fresh
+mod state explicitly. It is separate from ordinary enabled flags.
+
+Backups are private under mods/save-backups, with a completion receipt and
+per-file hashes; .partial directories are not restore points. Do not remove
+old completed snapshots automatically. A changed or non-matching native pair
+requires reloading before activation. This is not a full-account backup.
+
+**Restore workflow (native file replacement not implemented):** the read-only save_recovery_plan.h validates the completion receipt, account, slot, every native digest and catalog, and constructs a scope-only catalog merge. Synthetic tests confirm other slots remain unchanged. Use a separate offline recovery tool
+with the game closed; validate the entire chosen snapshot, resolve the same
+private account and slot, take an undo backup of the current slot and current
+catalog, stage the replacement, and publish only that slot's native files and
+its catalog scope. Do not wholesale replace the global catalog: doing so would
+roll back other slots or accounts without restoring their native files.
+Reject corrupt, mismatched, partial or concurrent inputs, preserve all other
+slot files and sidecar scopes, and make the undo backup independently
+recoverable. Restoring a pre-mod snapshot may require disabling remembered
+persistent mods before the next launch. No automatic restore or public mod
+backup API is claimed by this beta.

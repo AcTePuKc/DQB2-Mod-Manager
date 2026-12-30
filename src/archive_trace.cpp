@@ -1,6 +1,9 @@
 #include "archive_trace.h"
 #include "logger.h"
 #include "game_profile.h"
+#ifdef DQB2_ENABLE_ARCHIVE_TRACE
+#include "persistent_save_backup.h"
+#endif
 #include <Windows.h>
 #include <atomic>
 #include <cwchar>
@@ -737,6 +740,37 @@ bool WriteEvidenceHealthy(){
     const bool ok=worldActive&&writeWorld.has_value()&&!writeBoundary.IsPoisoned()&&!saveDropped.load();
     ReleaseSRWLockShared(&saveFlushLock);return ok;
 }
+bool BackupVerifiedWorld(const std::wstring& modsDir){
+    // Only a fully observed, idle native world may be copied. The observer
+    // never blocks native writes; a change during copying refuses activation.
+    try{
+        std::optional<SaveRevision::VerifiedLoad> world;
+        AcquireSRWLockShared(&saveFlushLock);
+        try{world=writeWorld;}catch(...){ReleaseSRWLockShared(&saveFlushLock);return false;}
+        const bool ready=worldActive&&world.has_value()&&writeBoundary.IsIdle()&&!saveDropped.load()&&saveFlushed.load()==saveNext.load();
+        const auto epoch=saveNext.load();
+        ReleaseSRWLockShared(&saveFlushLock);
+        if(!ready||!world||!world->load.binding.Known()||world->load.binding.privateRoot>MaxRoots)return false;
+        wchar_t root[MaxRootPath]{};
+        AcquireSRWLockShared(&saveLock);
+        wcscpy_s(root,MaxRootPath,observedRoots[world->load.binding.privateRoot-1]);
+        ReleaseSRWLockShared(&saveLock);
+        if(!root[0]||DigestHex(RootDigest(root))!=world->scope.root)return false;
+        wchar_t leaf[8]{};swprintf_s(leaf,L"B0%d",world->scope.slot);
+        const std::filesystem::path slot=std::filesystem::path(root)/leaf;
+        const auto guard=[&](){
+            AcquireSRWLockShared(&saveFlushLock);
+            const bool valid=worldActive&&writeWorld&&writeWorld->load.binding.worldEpoch==world->load.binding.worldEpoch&&
+                writeWorld->scope==world->scope&&writeBoundary.IsIdle()&&!saveDropped.load()&&saveNext.load()==epoch&&saveFlushed.load()==epoch;
+            ReleaseSRWLockShared(&saveFlushLock);
+            AcquireSRWLockShared(&saveLock);bool noWriter=true;
+            for(const auto& h:saveHandles)if(h.h&&h.access!=GENERIC_READ){noWriter=false;break;}
+            ReleaseSRWLockShared(&saveLock);
+            return valid&&noWriter&&DigestHex(RootDigest(root))==world->scope.root;
+        };
+        return PersistentSaveBackup::Create(slot,modsDir,world->scope,world->fingerprint,guard);
+    }catch(...){return false;}
+}
 std::optional<SaveRevision::VerifiedWrite> TakeVerifiedWrite(){
     AcquireSRWLockExclusive(&saveFlushLock);
     auto result=std::move(verifiedWrite);verifiedWrite.reset();
@@ -761,6 +795,7 @@ void Start(){} void Mark(const char*){} void Flush(){}
 std::optional<SaveRevision::VerifiedLoad> ObserveSaveWorld(bool,int){return {};}
 std::optional<SaveRevision::VerifiedWrite> TakeVerifiedWrite(){return {};}
 bool WriteEvidenceHealthy(){return false;}
+bool BackupVerifiedWorld(const std::wstring&){return false;}
 std::vector<LocalizationStatus> GetLocalizationStatuses(){return {};}
 const char* EffectiveLocale(){return "en";}
 bool SetLocalizationRequested(const std::string&,bool){return false;}

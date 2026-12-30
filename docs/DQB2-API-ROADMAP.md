@@ -29,3 +29,13 @@ native save trigger before its semantics have been independently verified.
 A title-only close-game button for startup package changes is a simpler
 future option, and can use the normal window close request after checking
 that no world or save is active.
+
+
+### Verified backup service
+A future stable host API should allow a trusted, enabled mod to request a
+verified backup of the current bound slot, not arbitrary paths. The host
+must own consent, deduplication across requests, copy verification and
+error reporting. No DLL is executed to discover backup requirements.
+The private beta.4 backup path runs before persistent activation; it is
+not a publicly callable plugin API. Offline restore and undo require
+a separate, tested transaction outside the running game.

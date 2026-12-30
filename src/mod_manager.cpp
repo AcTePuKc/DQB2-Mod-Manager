@@ -5,6 +5,7 @@
 #include "archive_trace.h"
 #include "save_start_probe.h"
 #include "local_json_store.h"
+#include "persistent_consent.h"
 #include "mod_list_layout.h"
 #include "mods/villager_life_sim.h"
 #include "mods/villager_quests_mod.h"
@@ -131,6 +132,9 @@ void ModManager::Initialize(const std::wstring& modsDir) {
     }
 
     LoadConfig();
+#ifdef DQB2_ENABLE_PERSISTENT_BETA
+    m_persistentConsent=PersistentConsent::Load(std::filesystem::path(m_modsDir)/L"persistent-consent.json");
+#endif
     SaveConfig(); // ensure mod_config.json exists on first launch
 
     m_initialized = true;
@@ -241,8 +245,19 @@ std::vector<IDQB2Mod*> ModManager::DisplayMods() const {
     return rows;
 }
 bool ModManager::Requested(const IDQB2Mod& mod)const{auto it=m_requested.find(mod.GetId());return it!=m_requested.end()?it->second:mod.DefaultEnabled();}
-std::string ModManager::BlockReason(const std::string& id)const{auto* mod=FindModById(id);if(mod&&mod->QueryFlag("unsupported_game_profile"))return ML("unsupported_mod_profile","This mod requires the verified Steam EU executable. The loader itself supports other editions.");if(mod&&mod->QueryFlag("persistent_save_pending"))return SaveStartProbe::PersistentAvailable()?ML("persistent_preview_available","Experimental: explicit backup and activation confirmation required."):ML("persistent_pending","Persistent save support is not ready. This mod cannot be enabled safely yet.");auto it=m_blocked.find(id);if(it==m_blocked.end())return {};return std::string(ModResolution::ReasonName(it->second.code))+": "+it->second.related;}
-bool ModManager::RequestEnabled(const std::string& id,bool enabled,bool confirmed,bool allowFresh){
+std::string ModManager::BlockReason(const std::string& id)const{auto* mod=FindModById(id);
+#ifdef DQB2_ENABLE_PERSISTENT_BETA
+    if(mod&&mod->QueryFlag("persistent_package")&&IsOnTitleScreen())
+        return ML("persistent_load_first","Load a verified save. Remembered choices activate after the load.");
+#endif
+    if(mod&&mod->QueryFlag("unsupported_game_profile"))return ML("unsupported_mod_profile","This mod requires the verified Steam EU executable. The loader itself supports other editions.");if(mod&&mod->QueryFlag("persistent_save_pending"))return SaveStartProbe::PersistentAvailable()?ML("persistent_preview_available","Experimental: explicit backup and activation confirmation required."):ML("persistent_pending","Persistent save support is not ready. This mod cannot be enabled safely yet.");auto it=m_blocked.find(id);if(it==m_blocked.end())return {};return std::string(ModResolution::ReasonName(it->second.code))+": "+it->second.related;}
+bool ModManager::RequestedForUi(const IDQB2Mod& mod)const{
+#ifdef DQB2_ENABLE_PERSISTENT_BETA
+    if(mod.QueryFlag("persistent_package")&&PersistentConsent::Get(m_persistentConsent,m_persistentAccount,mod.GetId()))return true;
+#endif
+    return Requested(mod);
+}
+bool ModManager::RequestEnabled(const std::string& id,bool enabled,bool confirmed,bool allowFresh,bool remember,bool automatic){
     auto* requestedMod=FindModById(id);if(!requestedMod)return false;
     if(enabled&&requestedMod->QueryFlag("unsupported_game_profile")){
         m_requestFeedback=ML("unsupported_mod_profile","This mod requires the verified Steam EU executable. The loader itself supports other editions.");
@@ -251,16 +266,25 @@ bool ModManager::RequestEnabled(const std::string& id,bool enabled,bool confirme
     const bool persistent=requestedMod->QueryFlag("persistent_package");
     if(persistent&&SaveStartProbe::PersistentBusy()){m_requestFeedback=ML("persistent_busy","Wait for the current save to finish.");return false;}
     if(enabled&&persistent&&!SaveStartProbe::PersistentAvailable()){
-        m_requestFeedback=ML("persistent_pending","Persistent save support is not ready. This mod cannot be enabled safely yet.");
+        m_requestFeedback=BlockReason(id);
+        if(m_requestFeedback.empty())m_requestFeedback=ML("persistent_pending","Persistent save support is not ready. This mod cannot be enabled safely yet.");
         return false;
     }
 #ifdef DQB2_ENABLE_PERSISTENT_BETA
-    if(enabled&&persistent&&!requestedMod->IsEnabled()&&!confirmed){
-        ClearPersistentConsent();m_pendingPersistent=id;m_requestFeedback.clear();return false;
+    std::string consentIdentity;
+    if(enabled&&persistent&&!requestedMod->IsEnabled()){
+        if(!confirmed){ClearPersistentConsent();m_pendingPersistent=id;m_requestFeedback.clear();return false;}
+        if(m_persistentAccount.empty())return false;
+        consentIdentity=GetManagedConsentIdentity(requestedMod);
+        if(consentIdentity.empty())return false;
+        if(automatic){
+            m_persistentConsent=PersistentConsent::Load(std::filesystem::path(m_modsDir)/L"persistent-consent.json");
+            const auto choice=PersistentConsent::Get(m_persistentConsent,m_persistentAccount,id);
+            if(!choice||choice->identity!=consentIdentity||choice->allowFresh!=allowFresh)return false;
+        }else if(!m_backupConfirmed||m_pendingPersistent!=id)return false;
     }
-    if(enabled&&persistent&&!requestedMod->IsEnabled()&&(!m_backupConfirmed||m_pendingPersistent!=id))return false;
 #else
-    (void)confirmed;allowFresh=true;
+    (void)confirmed;(void)remember;(void)automatic;allowFresh=true;
 #endif
     auto proposed=m_requested;proposed[id]=enabled;
     const auto plan=ModResolution::Resolve(BuildLoadSpecs(proposed));std::set<std::string> planned(plan.order.begin(),plan.order.end());
@@ -271,14 +295,59 @@ bool ModManager::RequestEnabled(const std::string& id,bool enabled,bool confirme
     }
     if(persistent){
         if(enabled&&!requestedMod->IsEnabled()){
-            // Explicit checkbox action in the verified world. Never permit a
-            // manifest or saved configuration to initialize fresh state.
+            // Verified world, exact package consent and mandatory local backup.
+            // Never permit a manifest or ordinary saved config to initialize state.
             if(!planned.count(id)||!SaveStartProbe::AuthorizePersistent(*requestedMod,m_modsDir,allowFresh)){
-                m_requestFeedback=ML("persistent_refused","Persistent preview refused. Reload the exact save or check the private catalog.");return false;
+                m_requestFeedback=ML("persistent_refused","Persistent activation refused. Check the backup, exact save state, or allow a new state if appropriate.");return false;
             }
-        }else if(!enabled&&!SaveStartProbe::DisarmPersistent(id)){m_requestFeedback=ML("persistent_busy","Wait for the current save to finish.");return false;}
+        }else if(!enabled){
+#ifdef DQB2_ENABLE_PERSISTENT_BETA
+            if(PersistentConsent::Get(m_persistentConsent,m_persistentAccount,id)&&
+               !PersistentConsent::Change(std::filesystem::path(m_modsDir)/L"persistent-consent.json",m_persistentConsent,m_persistentAccount,id,{})){
+                m_requestFeedback=ML("persistent_consent_write_failed","Could not save the remembered choice. The mod was not disabled.");return false;
+            }
+#endif
+            if((requestedMod->IsEnabled()||Requested(*requestedMod))&&!SaveStartProbe::DisarmPersistent(id)){
+                m_requestFeedback=ML("persistent_busy","Wait for the current save to finish.");return false;
+            }
+        }
     }
-    m_requestFeedback.clear();m_requested=std::move(proposed);m_planDirty=true;return true;
+    m_requestFeedback.clear();
+#ifdef DQB2_ENABLE_PERSISTENT_BETA
+    if(persistent&&enabled&&remember&&!automatic&&!consentIdentity.empty()&&
+       !PersistentConsent::Change(std::filesystem::path(m_modsDir)/L"persistent-consent.json",m_persistentConsent,m_persistentAccount,id,PersistentConsent::Choice{consentIdentity,allowFresh}))
+        m_requestFeedback=ML("persistent_remember_failed","Enabled for this world only; could not remember your choice.");
+#endif
+    m_requested=std::move(proposed);m_planDirty=true;return true;
+}
+void ModManager::ActivateRememberedPersistent(){
+#ifdef DQB2_ENABLE_PERSISTENT_BETA
+    if(m_persistentAccount.empty()||!SaveStartProbe::PersistentAvailable())return;
+    m_persistentConsent=PersistentConsent::Load(std::filesystem::path(m_modsDir)/L"persistent-consent.json");
+    auto desired=m_requested;std::map<std::string,bool> candidates;
+    for(auto& mod:m_mods){
+        if(!mod->QueryFlag("persistent_package")||mod->IsEnabled())continue;
+        const auto id=mod->GetId();const auto choice=PersistentConsent::Get(m_persistentConsent,m_persistentAccount,id);
+        if(!choice)continue;
+        if(GetManagedConsentIdentity(mod.get())!=choice->identity){
+            // A replaced binary/manifest cannot inherit an older consent.
+            PersistentConsent::Change(std::filesystem::path(m_modsDir)/L"persistent-consent.json",m_persistentConsent,m_persistentAccount,id,{});
+            m_requestFeedback=ML("persistent_changed","A persistent package changed. Review and enable it again.");continue;
+        }
+        desired[id]=true;candidates[id]=choice->allowFresh;
+    }
+    const auto plan=ModResolution::Resolve(BuildLoadSpecs(desired));
+    for(const auto& id:plan.order){
+        const auto candidate=candidates.find(id);if(candidate==candidates.end())continue;
+        if(RequestEnabled(id,true,true,candidate->second,false,true)){
+            ApplyDependencyPlan();
+            auto* mod=FindModById(id);
+            if(!mod||!mod->IsEnabled())break;
+            DQB2Log::Write("Persistent package: remembered consent activated in verified world");
+        }
+    }
+    if(!candidates.empty())SaveConfig();
+#endif
 }
 void ModManager::RenderPersistentConsent(){
 #ifdef DQB2_ENABLE_PERSISTENT_BETA
@@ -287,17 +356,24 @@ void ModManager::RenderPersistentConsent(){
     if(!mod||!SaveStartProbe::PersistentAvailable()){ClearPersistentConsent();return;}
     ImGui::Separator();
     ImGui::TextColored(DQB2Overlay::UiColor(0xFFE5A0),"%s: %s",ML("persistent_consent_title","Experimental persistent mod"),mod->GetName().c_str());
-    ImGui::TextWrapped("%s",ML("persistent_consent_warning","This mod can permanently change game data. Removing it does not undo those changes. Back up your game saves and private mod state before enabling it."));
-    ImGui::Checkbox(MLID("persistent_backup_confirm","I have backed up my saves and mod state","persistent_backup").c_str(),&m_backupConfirmed);
+    ImGui::TextWrapped("%s",ML("persistent_consent_warning","This mod can permanently change game data. Removing it will not undo those changes. The manager creates a verified local backup before activation."));
+    ImGui::Checkbox(MLID("persistent_backup_confirm","I understand and accept the risks","persistent_backup").c_str(),&m_backupConfirmed);
     ImGui::Checkbox(MLID("persistent_fresh_confirm","Allow new mod state if no exact snapshot exists","persistent_fresh").c_str(),&m_allowFresh);
+    ImGui::TextWrapped("%s",ML("persistent_fresh_hint","Required when the selected save has no exact mod snapshot (including first use). Otherwise leave unchecked to restore only."));
+    ImGui::TextWrapped("%s",ML("persistent_remember_hint","Remembering applies to this save account and this exact package. Future verified loads are backed up before the mod is enabled."));
     ImGui::BeginDisabled(!m_backupConfirmed||SaveStartProbe::PersistentBusy());
-    if(ImGui::Button(MLID("persistent_enable_confirm","Enable for this world","persistent_enable").c_str())){
+    const bool remember=ImGui::Button(MLID("persistent_remember_confirm","Enable and remember","persistent_remember").c_str());
+    ImGui::SameLine();
+    const bool once=ImGui::Button(MLID("persistent_enable_confirm","This world only","persistent_enable").c_str());
+    if(remember||once){
         const auto id=m_pendingPersistent;
-        if(RequestEnabled(id,true,true,m_allowFresh))SaveConfig();
-        ClearPersistentConsent();
+        if(RequestEnabled(id,true,true,m_allowFresh,remember)){
+            SaveConfig();ClearPersistentConsent();
+        }
     }
     ImGui::EndDisabled();ImGui::SameLine();
     if(ImGui::Button(MLID("persistent_cancel","Cancel","persistent_cancel").c_str()))ClearPersistentConsent();
+    if(!m_requestFeedback.empty())ImGui::TextWrapped("%s",m_requestFeedback.c_str());
     ImGui::Separator();
 #endif
 }
@@ -328,7 +404,7 @@ void ModManager::Update(float dt) {
         ApplyDependencyPlan();SaveConfig();
     }
     // Verify current native selection. Persistent preview packages require
-    // explicit in-world opt-in, never manifest or config auto-activation.
+    // verified in-world opt-in, or explicit account-specific remembered consent.
     const auto selectedRevision=ArchiveTrace::ObserveSaveWorld(m_mem.IsInGame(),m_mem.GetSnapshot().currentIsland);
     SaveStartProbe::Flush();
     SaveStartProbe::FinishShadow(ArchiveTrace::TakeVerifiedWrite(),m_mem.IsInGame());
@@ -339,8 +415,11 @@ void ModManager::Update(float dt) {
         }
     }
     if(!m_mem.IsInGame()||selectedRevision)ClearPersistentConsent();
+    if(!m_mem.IsInGame())m_persistentAccount.clear();
     if(selectedRevision){
         SaveStartProbe::BindShadow(*selectedRevision);
+        m_persistentAccount=selectedRevision->scope.root;
+        ActivateRememberedPersistent();
         const auto& f=selectedRevision->fingerprint;
         DQB2Log::Write("SaveIdentity: slot=%d kind=%s stage=%d; private fingerprint ready",
             selectedRevision->scope.slot,f.type==SaveRevision::Type::Manual?"manual":"auto",f.stage);
@@ -606,7 +685,7 @@ void ModManager::RenderTitleScreenModPanel(bool& titlePanelMinimized, bool& full
 
         for (auto* m : DisplayMods()) {
             ImGui::PushID(m->GetId().c_str());
-            bool en = Requested(*m);
+            bool en = RequestedForUi(*m);
             const bool active=m->IsEnabled();
             ImVec4 statusCol = active ? DQB2Overlay::UiColor(0x72EEC6) : DQB2Overlay::UiColor(0xB0B0B5);
             if (ImGui::Checkbox("##toggle", &en)) {
@@ -712,7 +791,7 @@ void ModManager::RenderFullManagerWindow(bool& menuOpen) {
                         ImGui::TableSetColumnIndex(2);ImGui::TextUnformatted(version.c_str());
                         ImGui::TableSetColumnIndex(3);const auto reason=BlockReason(id);ImGui::TextColored(DQB2Overlay::UiColor(m->IsEnabled()?0x72EEC6:reason.empty()?0xB0B0B5:0xFFE5A0),"%s",m->IsEnabled()?ML("active","Active"):reason.empty()?ML("inactive","Inactive"):ML("blocked","Blocked"));
                         if(!reason.empty()&&ImGui::IsItemHovered())ImGui::SetTooltip("%s",reason.c_str());
-                        ImGui::TableSetColumnIndex(4);bool en=Requested(*m);if(ImGui::Checkbox("##enabled",&en)){changed=RequestEnabled(id,en)||changed;}
+                        ImGui::TableSetColumnIndex(4);bool en=RequestedForUi(*m);if(ImGui::Checkbox("##enabled",&en)){changed=RequestEnabled(id,en)||changed;}
                         ImGui::PopID();
                     }
                     ImGui::EndTable();

@@ -129,7 +129,9 @@ private:
     std::vector<ModResolution::Mod> BuildLoadSpecs(const std::map<std::string,bool>& desired) const;
     void ApplyDependencyPlan();
     std::vector<IDQB2Mod*> DisplayMods() const;
-    bool RequestEnabled(const std::string& id,bool enabled,bool confirmed=false,bool allowFresh=false);
+    bool RequestEnabled(const std::string& id,bool enabled,bool confirmed=false,bool allowFresh=false,bool remember=false,bool automatic=false);
+    bool RequestedForUi(const IDQB2Mod& mod) const;
+    void ActivateRememberedPersistent();
     void RenderPersistentConsent();
     void ClearPersistentConsent(){m_pendingPersistent.clear();m_backupConfirmed=false;m_allowFresh=false;}
     bool Requested(const IDQB2Mod& mod) const;
@@ -150,14 +152,16 @@ private:
     std::map<std::string,ModResolution::Block> m_blocked;
     std::string m_requestFeedback;
     std::string m_pendingPersistent;
+    std::string m_persistentAccount;
+    nlohmann::json m_persistentConsent=nlohmann::json::object();
     bool m_backupConfirmed=false,m_allowFresh=false;
     bool m_planDirty=false;
     std::vector<ToastNotification> m_toasts;
     float m_leftHudBottomY = 0.0f;
     bool m_interactiveOverlayOpen = false;
-    int   m_villagersHotkey  = 'H'; // Default [H] (Households / Villagers — unused in DQB2 PC, never touches [V] camera!)
-    int   m_questsHotkey     = 'J'; // Default [J] (Journal / Quests — unused in DQB2 PC!)
-    int   m_skillTreeHotkey  = 'L'; // Default [L] (Level / Skill Tree — unused in DQB2 PC!)
+    int   m_villagersHotkey  = 'H'; // Default [H] (Households / Villagers â€” unused in DQB2 PC, never touches [V] camera!)
+    int   m_questsHotkey     = 'J'; // Default [J] (Journal / Quests â€” unused in DQB2 PC!)
+    int   m_skillTreeHotkey  = 'L'; // Default [L] (Level / Skill Tree â€” unused in DQB2 PC!)
     float m_npcInteractRange = 2.2f; // Tight NPC talk/quest/gift/title radius (blocks) so crowds never cross-target!
     int   m_promptBarAnchor  = 0;    // 0=Top-Center (default), 1=Top-Left, 2=Top-Right, 3=Bottom-Center, 4=Hidden
     float m_promptBarOffsetX = 0.0f;
