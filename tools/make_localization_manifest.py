@@ -62,7 +62,12 @@ def room_labels(path):
         if not isinstance(value, dict) or set(value) != keys:
             raise ValueError("Missing or unexpected room label key")
 
-    exact(obj, {"encoding", *groups})
+    keys = {"encoding", *groups}
+    if isinstance(obj, dict) and "field_gender" in obj:
+        keys.add("field_gender")
+        if obj["field_gender"] not in ("M", "F", "N"):
+            raise ValueError("Invalid generic Field gender")
+    exact(obj, keys)
     if obj["encoding"] != "eu-carrier-v1":
         raise ValueError("Unsupported room label encoding")
     for group, keys in groups.items():

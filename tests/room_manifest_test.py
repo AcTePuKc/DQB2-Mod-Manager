@@ -47,6 +47,14 @@ class RoomManifest(unittest.TestCase):
         self.assertEqual(doc["schema"], 2)
         self.assertEqual(doc["room_labels"], self.example)
 
+    def test_field_gender(self):
+        for value in (None, 1, "P", "f", "F ", [], {} , "F"):
+            self.example["field_gender"] = value
+            self.labels.write_text(json.dumps(self.example), encoding="utf-8")
+            self.generate("--room-labels", str(self.labels), ok=value == "F")
+            self.assertEqual(self.output.exists(), value == "F")
+        self.assertEqual(json.loads(self.output.read_bytes())["room_labels"], self.example)
+
     def test_invalid(self):
         samples = ['{"encoding":1,"encoding":2}', 'null', '[]']
         for bad in [None, "a", "a  ", " a ", "a\t ", "a\0 ", "%s ", "x" * 17 + " ", "☆" * 11 + " "]:

@@ -823,7 +823,8 @@ void ArchiveTrace::ServiceRooms(bool shutdown){
         startupDetail.store("Room labels refused or ownership lost. Restart required");
     }else if(!announced){
         announced=true;
-        startupDetail.store("Room labels active (27)");
+        startupDetail.store(startupRooms->fieldGender < 0 ? "Room labels active (27)" :
+                                                           "Room labels active (27) with Field gender");
     }
 #else
     (void)shutdown;

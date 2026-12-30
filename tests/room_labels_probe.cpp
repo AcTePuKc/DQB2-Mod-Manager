@@ -10,6 +10,30 @@ struct Mock
     Word base = 0x140000000, slots[27]{};
     int fail = -1, foreign = -1, writes = 0;
     bool ok = true, allow = true;
+    std::array<int, 8> cells{1, 0, 1, 0, 0, 2, 0, 2};
+    int fieldWrites = 0, fieldChecks = 0;
+    bool page = true, race = false, late = false;
+    bool fieldAccessible()
+    {
+        ++fieldChecks;
+        return page;
+    }
+    int cell(unsigned i)
+    {
+        return cells.at(i);
+    }
+    bool swapField(int old, int next)
+    {
+        if (race)
+            cells[1] = 7;
+        if (!page || cells[1] != old)
+            return false;
+        cells[1] = next;
+        ++fieldWrites;
+        if (late)
+            cells[5] = 7;
+        return true;
+    }
     Mock()
     {
         for (int i = 0; i < 27; i++)
@@ -135,6 +159,92 @@ int main(int argc, char **argv)
             trial.stock();
         }
     }
+    assert(pack->rooms->fieldGender == -1);
+    Mock legacyData;
+    legacyData.page = false;
+    S legacySession;
+    assert(legacySession.tick(legacyData, &*pack->rooms, true));
+    assert(legacySession.stop(legacyData) && !legacyData.fieldChecks && !legacyData.fieldWrites);
+    for (const J &bad : J::array({"", "m", "F ", "NUL", "P", 1, true, nullptr, J::array(), J::object()}))
+    {
+        auto doc = j;
+        doc["room_labels"]["field_gender"] = bad;
+        assert(!save(doc));
+    }
+    for (const char *unknown : {"room_gender", "plaza_gender", "pen_gender", "field_address"})
+    {
+        auto doc = j;
+        doc["room_labels"]["field_gender"] = "F";
+        doc["room_labels"][unknown] = "M";
+        assert(!save(doc));
+    }
+    for (int gender = 0; gender < 3; ++gender)
+    {
+        auto doc = j;
+        doc["room_labels"]["field_gender"] = std::string(1, "MFN"[gender]);
+        auto selected = save(doc);
+        assert(selected && selected->rooms && selected->rooms->fieldGender == gender);
+        assert(L::Selected(root, {*selected}).empty());
+        assert(L::Select(root, &*selected) && L::Selected(root, {*selected}) == selected->id);
+        assert(save(j) && !L::Select(root, &*selected));
+        const auto *forms = &*selected->rooms;
+        Mock m;
+        S session;
+        const auto original = m.cells;
+        assert(!session.tick(m, forms, false) && !m.writes && !m.fieldChecks);
+        assert(session.tick(m, forms, true) && session.tick(m, forms, true));
+        assert(m.cells[1] == gender && m.fieldWrites == (gender ? 1 : 0));
+        assert(session.stop(m) && m.cells == original && m.fieldWrites == (gender ? 2 : 0));
+        m.stock();
+        for (unsigned i = 0; i < 8; ++i)
+        {
+            Mock a;
+            S first;
+            a.cells[i] = 7;
+            assert(!first.tick(a, forms, true) && !a.writes && !a.fieldWrites);
+            Mock b;
+            S second;
+            assert(second.tick(b, forms, true));
+            b.cells[i] = 7;
+            assert(!second.tick(b, forms, true));
+            auto remaining = original;
+            remaining[i] = 7;
+            assert(b.cells == remaining && !second.tick(b, forms, true));
+            b.stock();
+        }
+        Mock c;
+        S denied;
+        c.page = false;
+        assert(!denied.tick(c, forms, true) && !c.writes);
+        Mock d;
+        S partial;
+        d.fail = 26;
+        assert(!partial.tick(d, forms, true) && !d.fieldWrites);
+        d.stock();
+        if (!gender)
+            continue;
+        Mock e;
+        S raced;
+        e.race = true;
+        assert(!raced.tick(e, forms, true) && e.cells[1] == 7 && !e.fieldWrites);
+        e.stock();
+        Mock f;
+        S changed;
+        f.late = true;
+        assert(!changed.tick(f, forms, true) && f.cells[1] == 0 && f.cells[5] == 7);
+        f.stock();
+        Mock g;
+        S loss;
+        assert(loss.tick(g, forms, true) && !loss.tick(g, forms, false) && g.cells == original);
+        g.stock();
+        Mock h;
+        S conflict;
+        assert(conflict.tick(h, forms, true));
+        h.cells[1] = 7;
+        assert(!conflict.stop(h) && h.cells[1] == 7);
+        h.stock();
+    }
+    std::cout << "PASS optional Field M/F/N, eight guards, manifest changes, ownership and rollback\n";
     // Distinguish every slot independently of the invariant public example.
     for (unsigned i = 0; i < 9; i++)
     {

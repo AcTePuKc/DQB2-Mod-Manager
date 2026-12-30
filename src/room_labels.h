@@ -16,6 +16,7 @@ constexpr const char *names[] = {"tiny ", "small ",   "large ",      "enormous "
 struct Bank
 {
     char form[27][32]{};
+    signed char fieldGender = -1; // Omitted descriptors never inspect the selector block.
 };
 inline bool Valid(const std::string &s)
 {
@@ -57,10 +58,17 @@ inline bool Decode(const nlohmann::json &j, Bank &out)
 {
     try
     {
-        if (j.size() != 3 || j.at("encoding") != "eu-carrier-v1" || j.at("sizes").size() != 4 ||
-            j.at("ambience").size() != 5)
+        if (j.size() != (j.contains("field_gender") ? 4u : 3u) || j.at("encoding") != "eu-carrier-v1" ||
+            j.at("sizes").size() != 4 || j.at("ambience").size() != 5)
             return false;
         Bank copy{};
+        if (j.contains("field_gender"))
+        {
+            const auto &gender = j.at("field_gender");
+            if (gender != "M" && gender != "F" && gender != "N")
+                return false;
+            copy.fieldGender = gender == "M" ? 0 : gender == "F" ? 1 : 2;
+        }
         unsigned k = 0;
         for (unsigned r = 0; r < 9; r++)
         {
@@ -96,6 +104,21 @@ template <class Store> class Session
     Bank *bank = nullptr;
     bool owned[27]{};
     bool terminal = false;
+    bool fieldOwned = false;
+
+    bool matches(Store &mem, int field) const
+    {
+        if (field == -1)
+            return true;
+        if (field < 0 || field > 2 || !mem.fieldAccessible())
+            return false;
+        // Only index 1 has a verified meaning. The rest are guards, never targets.
+        const int expected[] = {1, field, 1, 0, 0, 2, 0, 2};
+        for (unsigned i = 0; i < 8; ++i)
+            if (mem.cell(i) != expected[i])
+                return false;
+        return true;
+    }
     Word address(unsigned i) const
     {
         return reinterpret_cast<Word>(bank->form[i]);
@@ -109,6 +132,14 @@ template <class Store> class Session
     {
         terminal = true;
         bool clean = true;
+        if (fieldOwned)
+        {
+            // On a foreign value relinquish ownership permanently. No blind retries.
+            fieldOwned = false;
+            clean = matches(mem, bank->fieldGender);
+            if (!mem.swapField(bank->fieldGender, 0) || !matches(mem, 0))
+                clean = false;
+        }
         for (int i = 26; i >= 0; --i)
             if (owned[i])
             {
@@ -141,6 +172,9 @@ template <class Store> class Session
         };
         if (!mem.valid())
             return reject();
+        if (pinned->fieldGender < -1 || pinned->fieldGender > 2 ||
+            !matches(mem, bank ? bank->fieldGender : (pinned->fieldGender < 0 ? -1 : 0)))
+            return reject();
         if (bank && memcmp(bank, pinned, sizeof(Bank)))
             return reject();
         for (unsigned i = 0; i < 27; i++)
@@ -158,11 +192,19 @@ template <class Store> class Session
                 return reject();
             owned[i] = true;
         }
-        if (!mem.accessible())
+        if (!mem.accessible() || (bank->fieldGender >= 0 && !matches(mem, 0)))
             return reject();
         for (unsigned i = 0; i < 27; i++)
             if (mem.read(i) != address(i))
                 return reject();
+        if (bank->fieldGender > 0)
+        {
+            if (!mem.swapField(0, bank->fieldGender))
+                return reject();
+            fieldOwned = true;
+            if (!matches(mem, bank->fieldGender))
+                return reject();
+        }
         return true;
     }
 };

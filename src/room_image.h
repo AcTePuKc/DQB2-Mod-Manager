@@ -45,6 +45,23 @@ class Image
         }
         return true;
     }
+    static constexpr Word selectors = 0x1336280;
+    static_assert(selectors + 32 == table && selectors % 4 == 0 && sizeof(LONG) == 4);
+    bool fieldAccessible() const
+    {
+        return base && page(base, selectors, 32, true);
+    }
+    LONG cell(unsigned i) const
+    {
+        return *reinterpret_cast<volatile const LONG *>(base + selectors + 4 * i);
+    }
+    bool swapField(LONG old, LONG next)
+    {
+        if (!fieldAccessible() || !((old == 0 && (next == 1 || next == 2)) || (next == 0 && (old == 1 || old == 2))))
+            return false;
+        auto *target = reinterpret_cast<volatile LONG *>(base + selectors + 4);
+        return InterlockedCompareExchange(target, next, old) == old;
+    }
     Word read(unsigned i) const
     {
         return *reinterpret_cast<volatile const Word *>(base + table + 8 * i);

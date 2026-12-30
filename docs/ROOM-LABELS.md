@@ -17,7 +17,7 @@ The command creates only a new manifest. It refuses to overwrite an existing one
 
 ## Wire contract
 
-The root uses all ten [language manifest fields](LOCALIZATION-PLAN.md), with integer `schema` set to 2 and exactly one additional member `room_labels`. Its value is the complete example object. No external paths, executable code, memory locations, raw pointer values or optional extra keys are accepted. Duplicate keys invalidate the document. The existing manifest limit is 32 KiB.
+The root uses all ten [language manifest fields](LOCALIZATION-PLAN.md), with integer `schema` set to 2 and exactly one additional member `room_labels`. Its value is the complete example object, optionally extended with field_gender. No external paths, executable code, memory locations, raw pointer values or optional extra keys are accepted. Duplicate keys invalidate the document. The existing manifest limit is 32 KiB.
 
 | Member | Required value or keys |
 | --- | --- |
@@ -27,6 +27,14 @@ The root uses all ten [language manifest fields](LOCALIZATION-PLAN.md), with int
 | Each of the nine rows | `M`, `F`, `N` as three strings |
 
 There is no medium row. The engine chooses the slot. The adapter supplies all 27 forms, including repeated forms for invariant words. The encoding is UTF-8 after font mapping. Supported characters are A–Z, a–z, U+00C0–U+00FF except × and ÷, Œ, œ, ℃, ☆, ♥, ♫, ○ and ordinary U+0020 spaces. Use 1–16 code points before the required single trailing space, at most 31 bytes including that separator. No leading or consecutive spaces, markup, controls or embedded NUL. The host adds termination in a zero-filled 32-byte slot. This allowlist does not guarantee that a carrier has the intended glyph in a particular atlas.
+
+### Optional agreement for the generic Field
+
+Inside `room_labels`, alongside `encoding`, `sizes` and `ambience`, authors may add exactly one optional member, for example `"field_gender": "F"`. Use the grammatical gender of the translated **generic Field** (English resource 154, row 3). Values are the case-sensitive strings `M`, `F` and `N`. Missing means leave the selector untouched. Explicit M verifies the original value without writing. Omit the member for older schema 2 loaders that reject unknown keys. A changed or removed option invalidates the previous selection.
+
+On the verified EU profile only, the worker checks all eight adjacent 32-bit values before applying the label bank. It conditionally exchanges only the Field cell after verifying all 27 pointers. It rechecks ownership while active and conditionally restores the cell before unwinding the labels. A failed check refuses the session. Foreign values are never forcibly reset. As with pointer swaps, an independent writer that replaces a value with the same value cannot be detected. No address or raw numeric selector is accepted from a language pack.
+
+A supervised size-label test confirmed the M to F transition and restoration for one generic Field. Neuter selection is covered by synthetic tests only. Check agreement with both size and ambience in your language. This option has no supported effect on named rooms or other generic categories. It does not change the words in the archive.
 
 ### Identity and activation
 
@@ -47,7 +55,7 @@ Check for **Room labels active (27)** in startup status. A table refusal after a
 ## Language QA
 
 - On the tested EU profile a controlled change of resource 136 field 0 from N to F changed the size slot for a named room. Field 12 identifies reviewed display names. Treat row IDs as version-specific. Require a matching original value and a hash of the current canonical name before updating metadata. Recheck every localized name after compilation.
-- Resource 154 has one string field for generic categories. IDs 1–2, 3, 4 and 5 cover room, field, plaza and pen. There is no independent gender column here. Do not infer a rule for all categories from one successful room. Verify each separately.
+- Resource 154 has one string field for generic categories. IDs 1–2, 3, 4 and 5 cover room, field, plaza and pen. There is no independent gender column here. Only Field has a confirmed independent selector. Room, Plaza and Pen remain unverified and have no override.
 - The table supports neither plural agreement nor a per-noun exception. Prefer an editor-approved singular name or use invariant wording across all three slots when necessary. There is no spare plural slot. The native order is size, ambience, name. An ambience alone and the same ambience after a size share one value.
 - Check all gender slots, high-byte initials, both single and combined prefixes, overall pixel width, clipping and re-entry after restart. Validate the longest combined string in game. The adapter bounds are policy limits, not proof of native buffer capacity or display width.
 
