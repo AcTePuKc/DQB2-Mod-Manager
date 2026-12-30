@@ -1,0 +1,55 @@
+name: CI
+
+"on":
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-hygiene:
+    name: Source hygiene
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Audit tracked source (no game files or secrets)
+        run: python3 tools/audit_release.py
+
+  native:
+    name: Native (${{ matrix.profile }})
+    runs-on: windows-2022
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [standard, beta]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build ordinary loader
+        if: matrix.profile == 'standard'
+        shell: pwsh
+        run: .\build.ps1
+      - name: Build opt-in beta loader
+        if: matrix.profile == 'beta'
+        shell: pwsh
+        run: .\build.ps1 -PersistentBeta -RedirectArchives
+      - name: Synthetic regression tests (no game installation)
+        shell: pwsh
+        run: .\tests\run_loader_probes.ps1
+      - name: Verify beta ZIP inventory (no publishing)
+        if: matrix.profile == 'beta'
+        shell: pwsh
+        run: python tools/package_beta.py

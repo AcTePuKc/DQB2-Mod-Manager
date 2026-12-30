@@ -64,4 +64,8 @@ foreach($name in @('companion_plugin_probe','title_panel_preference_probe')){
     Push-Location $out
     try{& (Join-Path $out ($name+'.exe')) (Join-Path $out ($name+'-synthetic'));if($LASTEXITCODE -ne 0){throw "Probe failed: $name"}}finally{Pop-Location}
 }
+$clockArgs='/W3 /DNOMINMAX /I"'+$root+'\src" /I"'+$root+'\vendor\json" "'+$PSScriptRoot+'\world_clock_plugin_probe.cpp" "'+$root+'\src\mod_locale.cpp" "'+$root+'\src\logger.cpp"'
+Compile 'world_clock_plugin_probe' ($clockArgs+' /Fo"'+$out+'\\" /Fe"'+$out+'\world_clock_plugin_probe.exe"')
+& (Join-Path $out 'world_clock_plugin_probe.exe') (Join-Path $root 'out\packages\WorldClock') (Join-Path $root 'packages\ManagerLocales')
+if($LASTEXITCODE -ne 0){throw 'Probe failed: world_clock_plugin_probe'}
 Write-Host 'All loader safety probes passed. No native saves or installed game files were changed.'
