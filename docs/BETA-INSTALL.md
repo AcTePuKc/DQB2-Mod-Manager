@@ -144,3 +144,9 @@ archive. No original game files, saves or cache archives are distributed.
 mods/save-backups и не се възстановяват автоматично. Папките с окончание
 .partial не са завършени резервни копия. Пази и собствен независим архив
 на всички записи.
+
+### Optional offline recovery utility
+
+DQB2-Save-Recovery is a separate experimental ZIP, not a runtime mod.
+See SAVE-RECOVERY.md for the backup picker, account/slot verification,
+and Undo instructions. Close the game before restoring anything.

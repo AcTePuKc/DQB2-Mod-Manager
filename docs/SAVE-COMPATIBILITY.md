@@ -213,7 +213,7 @@ per-file hashes; .partial directories are not restore points. Do not remove
 old completed snapshots automatically. A changed or non-matching native pair
 requires reloading before activation. This is not a full-account backup.
 
-**Restore workflow (native file replacement not implemented):** the read-only save_recovery_plan.h validates the completion receipt, account, slot, every native digest and catalog, and constructs a scope-only catalog merge. Synthetic tests confirm other slots remain unchanged. Use a separate offline recovery tool
+**Experimental offline recovery (synthetic and disposable real-format copy tests):** the read-only save_recovery_plan.h validates the completion receipt, account, slot, every native digest and catalog, and constructs a scope-only catalog merge. Synthetic tests confirm other slots remain unchanged. The separate offline recovery prototype runs
 with the game closed; validate the entire chosen snapshot, resolve the same
 private account and slot, take an undo backup of the current slot and current
 catalog, stage the replacement, and publish only that slot's native files and
@@ -222,5 +222,4 @@ roll back other slots or accounts without restoring their native files.
 Reject corrupt, mismatched, partial or concurrent inputs, preserve all other
 slot files and sidecar scopes, and make the undo backup independently
 recoverable. Restoring a pre-mod snapshot may require disabling remembered
-persistent mods before the next launch. No automatic restore or public mod
-backup API is claimed by this beta.
+persistent mods before the next launch. The offline tool has local confirmation, an Undo copy, transaction journal and synthetic failure tests. Byte-exact restoration and Undo also passed on disposable copies of real-format save files. Live recovery remains untested; no actual player save was restored. No automatic restore or public mod backup API is claimed by this beta.
