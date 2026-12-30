@@ -16,6 +16,8 @@ std::optional<SaveRevision::VerifiedLoad> ObserveSaveWorld(bool inGame,int islan
 std::optional<SaveRevision::VerifiedWrite> TakeVerifiedWrite();
 // Current world write observer has not lost or rejected native evidence.
 bool WriteEvidenceHealthy();
+// Local-only snapshot of the verified native slot and prior private catalog.
+bool BackupVerifiedWorld(const std::wstring& modsDir);
 // A startup-only package is not a live plugin. Expose requested and actual
 // state independently; only the next launch can apply a requested change.
 struct LocalizationStatus {

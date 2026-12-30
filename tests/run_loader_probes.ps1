@@ -28,6 +28,14 @@ foreach($file in @('imgui.cpp','imgui_draw.cpp','imgui_widgets.cpp','imgui_table
 Compile 'mod_startup_list_probe' ($imguiArgs+' "'+$PSScriptRoot+'\mod_startup_list_probe.cpp" /Fo"'+$out+'\\" /Fe"'+$out+'\mod_startup_list_probe.exe"')
 & (Join-Path $out 'mod_startup_list_probe.exe')
 if($LASTEXITCODE -ne 0){throw 'Probe failed: mod_startup_list_probe'}
+Compile 'persistent_consent_backup_probe' ('/W4 /WX /DNOMINMAX /I"'+$root+'\src" "'+$PSScriptRoot+'\persistent_consent_backup_probe.cpp" /Fo"'+$out+'\\" /Fe"'+$out+'\persistent_consent_backup_probe.exe"')
+& (Join-Path $out 'persistent_consent_backup_probe.exe') (Join-Path $out 'consent-backup-synthetic')
+if($LASTEXITCODE -ne 0){throw 'Probe failed: persistent_consent_backup_probe'}
+Compile 'save_recovery_apply_probe' ('/W4 /WX /DNOMINMAX /I"'+$root+'\src" "'+$PSScriptRoot+'\save_recovery_apply_probe.cpp" /Fo"'+$out+'\\" /Fe"'+$out+'\save_recovery_apply_probe.exe"')
+& (Join-Path $out 'save_recovery_apply_probe.exe') (Join-Path $out 'recovery-apply-synthetic')
+if($LASTEXITCODE -ne 0){throw 'Probe failed: save_recovery_apply_probe'}
+
+
 
 foreach($name in @('local_json_store_probe','game_profile_probe','save_trace_probe')){
     $extra=if($name -eq 'save_trace_probe'){' "'+$root+'\src\logger.cpp"'}else{''}

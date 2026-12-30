@@ -62,6 +62,7 @@ public:
     void BeginVerifiedWorld(Binding b) {binding_=b;Clear();poisoned_=!b.Known();}
     Result Invalidate() {return Reject();}
     bool IsPoisoned() const {return poisoned_;}
+    bool IsIdle() const {return !poisoned_&&phase_==Phase::Idle;}
     Result Observe(const Event& e) {
         if(poisoned_)return {};
         if(e.op==Op::Loss||e.op==Op::Delete||e.op==Op::Move)return Reject();

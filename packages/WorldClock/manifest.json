@@ -2,7 +2,7 @@
   "id": "time_and_clock",
   "name": "World Clock & Time Tweaks",
   "version": "1.0.0",
-  "author": "DQB2 Mod Loader",
+  "author": "jerue963410Ai",
   "description": "Shows a subtle in-game clock HUD and lets you freeze, skip, or speed up time of day.",
   "type": "runtime-plugin",
   "lifecycle": "runtime",

@@ -4,9 +4,10 @@ A community fork of jerue963410Ai's MIT-licensed DQB2 Mod Manager SDK,
 for Dragon Quest Builders 2 on Windows. The proxy supports the three official executable names; native game-specific features require a verified profile (currently Steam EU only).
 
 The goal is a native-looking, dependency-aware manager that does not
-overwrite the original game's archives. This is a **source development
-preview**, not a public beta installer. It is intended for collaborators
-reviewing the code and testing on backed-up disposable saves.
+overwrite the original game's archives. The [GitHub releases](https://github.com/AcTePuKc/DQB2-Mod-Manager/releases)
+contain separate beta packages for the manager, optional mods, translated mod
+UI and standalone Save Recovery. Persistent gameplay mods are experimental;
+keep independent backups and test on disposable copies.
 
 - Native-style UI using locally available game assets; no bundled game artwork.
 - Manifest discovery, deterministic dependency order, optional dependencies,
@@ -19,8 +20,19 @@ reviewing the code and testing on backed-up disposable saves.
 - Game-specific packages declare their required game profile; the manager itself is not EU-only. Menus and generic manifests remain available on other supported executable names.
 - Loose DLLs are not executed at discovery. Modern and legacy plugins require
   manifests and explicit activation. Native plugins are not sandboxed.
-- Bulgarian game localization cache uses the player's own files; translated
-  gameplay-mod UI is planned separately.
+- Data-only localization caches use the player's own files; the optional
+  Bulgarian manager and companion UI catalog is a separate package.
+- Verified pre-activation local save snapshots, account-scoped remembered consent,
+  and optional offline Save Recovery with a verified Undo copy for one slot.
+
+## Install and recover
+
+See [beta installation](docs/BETA-INSTALL.md) for each package. The standalone
+[Save Recovery guide](docs/SAVE-RECOVERY.md) explains restoring a completed
+snapshot or Undo copy while the game is closed. It is not a gameplay mod,
+needs no installed Python, and does not guarantee undoing every native mod
+effect without a pre-mod backup. Restore and Undo were tested on synthetic
+and disposable real-format save copies, not on the player's active saves.
 
 ## Build for development
 
@@ -51,10 +63,11 @@ is described here and in the development notes.
 
 Original SDK and gameplay mods: jerue963410Ai. Community improvements are
 made under the original MIT license. Third-party notices are retained.
+Standalone Save Recovery and its integrated verified backup/consent system:
+AcTePuKc (community development), with the original SDK credit preserved.
 
 To prepare a collaborator source-only ZIP after committing and reviewing all
 changes, run `python tools/export_source.py`. The archive contains exactly
 the audited tracked tree at HEAD, not Git history, installed game files,
-local diagnostics, or compiled binaries. A future public repository should
-start from a reviewed sanitized source snapshot rather than publishing the
-private development history wholesale.
+local diagnostics, or compiled binaries. This public repository starts from a reviewed sanitized source snapshot;
+private development history and native game assets remain outside it.

@@ -49,6 +49,14 @@ jobs:
       - name: Synthetic regression tests (no game installation)
         shell: pwsh
         run: .\tests\run_loader_probes.ps1
+      - name: Build standalone offline recovery utility
+        if: matrix.profile == 'beta'
+        shell: pwsh
+        run: .\tools\build_recovery.ps1
+      - name: Verify offline recovery ZIP inventory (no publishing)
+        if: matrix.profile == 'beta'
+        shell: pwsh
+        run: python tools/package_recovery.py
       - name: Verify beta ZIP inventory (no publishing)
         if: matrix.profile == 'beta'
         shell: pwsh
