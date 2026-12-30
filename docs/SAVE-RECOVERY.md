@@ -1,6 +1,8 @@
 # DQB2 Save Recovery — experimental offline utility
 
 This is a Windows x64 standalone utility, separate from the Mod Manager.
+The optional recovery ZIP can be extracted and run outside the game's mods
+folder. The beta.4 manager creates the compatible local snapshots.
 It uses no network, Python, or game process. Use it only with the game closed. The manager creates snapshots
 under mods/save-backups. Do not select a .partial directory. A snapshot is
 not a guarantee that all native effects of a mod can be reversed without

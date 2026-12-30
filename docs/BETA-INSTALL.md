@@ -66,6 +66,16 @@ language. Changing the choice again also requires a restart. The optional
 Bulgarian interface JSON catalogs can be extracted independently; these
 do not translate the original game by themselves.
 
+### Optional standalone Save Recovery (AcTePuKc)
+
+The separate DQB2-Save-Recovery ZIP is an offline Windows x64 tool, not a
+gameplay mod. Extract anywhere suitable and run DQB2-Save-Recovery.exe only
+with the game closed and Steam Cloud sync finished. It verifies the account
+and selected slot, creates an Undo copy first, and restores only a completed
+compatible backup. See the [Save Recovery guide](SAVE-RECOVERY.md) for the
+full procedure and limitations. Keep independent backups. It does not
+automatically activate or disable mods.
+
 ### Remove or recover
 
 Close the game first. Disable runtime mods before removing their own
@@ -150,3 +160,5 @@ mods/save-backups и не се възстановяват автоматично
 DQB2-Save-Recovery is a separate experimental ZIP, not a runtime mod.
 See SAVE-RECOVERY.md for the backup picker, account/slot verification,
 and Undo instructions. Close the game before restoring anything.
+
+**Незадължителен инструмент Save Recovery (AcTePuKc):** отделният ZIP съдържа самостоятелно приложение за възстановяване на проверени резервни копия, без Python. Използвай го само при напълно затворена игра и след приключване на Steam Cloud. Виж инструкциите в архива на инструмента. Не е необходим за обикновена игра.
