@@ -41,10 +41,19 @@ does not activate itself.
 Life Sim and Quests are experimental persistent mods. Back up your native
 saves and the manager's mods/revision-preview directory **together** while
 the game is closed. To enable a persistent mod, load the intended save and
-confirm the backup. Only allow fresh mod state if you explicitly want a new
-state when no exact validated snapshot exists. Mod activation is per world;
-returning to the title retires the active persistent instances. Disabling
-one mod does not undo game changes already saved by the game itself.
+accept the risks. The manager creates a verified private backup of the selected
+slot and existing revision catalog before activating the first persistent mod
+in a verified world. If files change since the load or the backup cannot be
+verified, activation is refused; reload the intended save. Only allow fresh mod
+state when you explicitly want a new state if no exact snapshot exists (required
+for first use). Choose This world only, or Enable and remember for the same
+local save account and unchanged package across verified loads. Returning to the
+title retires the live instances; remembered choices are reapplied only after a
+verified load and a new backup. Disabling revokes the remembered choice for the
+current account. Replacing a package requires new consent. Backups are stored
+locally under mods/save-backups; incomplete .partial folders are not valid
+backups. Keep independent offline backups; automatic local copies do not undo
+native gameplay changes or replace a full account backup.
 
 ### Language packs
 
@@ -100,7 +109,7 @@ coverage. Never consider the removal of a persistent mod a save rollback.
 
 Life Sim и Quests са експериментални. Направи общо резервно копие на
 записите и данните на модовете в mods/revision-preview, докато играта е
-затворена. В зареден свят потвърди копието, преди да включиш мод.
+затворена. В зареден свят потвърди рисковете. Зареждачът създава отделно проверено копие на текущия слот.
 Не разрешавай ново състояние, ако искаш да възстановиш старото.
 Изключването на мод не отменя промени, които играта вече е записала.
 
@@ -120,3 +129,24 @@ Original SDK and Life Sim / Quests: jerue963410Ai (MIT).
 Community loader changes and integration: AcTePuKc.
 The original MIT license and third-party license notices accompany each
 archive. No original game files, saves or cache archives are distributed.
+
+
+### Запомняне на съгласие за постоянни модове
+
+В прозореца за съгласие „Разбирам и приемам рисковете“ е задължително.
+„Разрешавам ново състояние“ е нужно само когато няма точно съвпадащ запис на
+мода, включително първото активиране. Избери „Само за този свят“ или „Активирай
+и запомни“. Запомненият избор важи за същия локален акаунт и непроменен
+манифест и DLL. При зареждане на друг проверен запис зареждачът прави локално
+резервно копие преди активиране. При непроверен, променен или незавършен
+запис активирането се отказва. За изключване на запомнения мод зареди запис
+от съответния акаунт и премахни отметката. Копията се съхраняват в
+mods/save-backups и не се възстановяват автоматично. Папките с окончание
+.partial не са завършени резервни копия. Пази и собствен независим архив
+на всички записи.
+
+### Optional offline recovery utility
+
+DQB2-Save-Recovery is a separate experimental ZIP, not a runtime mod.
+See SAVE-RECOVERY.md for the backup picker, account/slot verification,
+and Undo instructions. Close the game before restoring anything.

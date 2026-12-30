@@ -1,4 +1,5 @@
 #include "managed_mods.h"
+#include "persistent_save_backup.h"
 #include "revision_package_control.h"
 #include <optional>
 #include "dqb2_plugin_api.h"
@@ -133,6 +134,13 @@ class ManagedMod final:public IDQB2Mod,public IRevisionPackageControl {
  ~ManagedMod()override{if(companion&&destroy){destroy(companion);companion=nullptr;}if(dll)FreeLibrary(dll);}
  void OnInit(const std::wstring& dir)override{modsDir=dir;}
  ModWebLinks::Links PublicLinks()const{return meta.links;}
+ std::string ConsentIdentity()const{
+    if(!KnownRevisionPackage())return {};
+    const auto manifest=PersistentSaveBackup::Read(meta.dir/L"manifest.json",16384);
+    const auto entry=PersistentSaveBackup::Read(meta.entry,64ull*1024*1024);
+    return manifest&&entry?manifest->sha+entry->sha:std::string{};
+ }
+
  std::string GetId()const override{return meta.id;}std::string GetName()const override{return catalog.Tr("mod.name",meta.name.c_str());}std::string GetAuthor()const override{return meta.author;}std::string GetVersion()const override{return meta.version;}std::string GetDescription()const override{return catalog.Tr("mod.description",meta.description.c_str());}bool DefaultEnabled()const override{return meta.enabled;}
  ModResolution::Mod GetLoadSpec()const override{return meta.spec;}
 
@@ -171,6 +179,10 @@ class ManagedMod final:public IDQB2Mod,public IRevisionPackageControl {
  }
  bool QueryFlag(const char* name)const override{if(!name)return false;if(std::strcmp(name,"persistent_package")==0)return meta.persistent;if(std::strcmp(name,"persistent_save_pending")==0)return meta.persistent&&!revisionAuthorized;if(std::strcmp(name,"unsupported_game_profile")==0)return meta.euProfile&&!GameProfile::ExactEu();return IsEnabled()&&(companion?companion->QueryFlag(name):(plugin&&plugin->query_flag&&plugin->query_flag(name)!=0));}
 };
+}
+std::string GetManagedConsentIdentity(const IDQB2Mod* mod){
+    const auto* managed=dynamic_cast<const ManagedMod*>(mod);
+    return managed?managed->ConsentIdentity():std::string{};
 }
 ModWebLinks::Links GetManagedModLinks(const IDQB2Mod* mod){
  const auto* managed=dynamic_cast<const ManagedMod*>(mod);

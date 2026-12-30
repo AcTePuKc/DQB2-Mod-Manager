@@ -12,6 +12,7 @@
 #include "save_session_coordinator.h"
 #ifdef DQB2_ENABLE_PERSISTENT_PREVIEW
 #include "persistent_preview_runtime.h"
+#include "persistent_save_backup.h"
 #endif
 
 namespace SaveStartProbe {
@@ -55,6 +56,7 @@ void ShadowPrepared(ULONGLONG serial,ULONGLONG tick,bool ok){
 }
 #ifdef DQB2_ENABLE_PERSISTENT_PREVIEW
 std::unique_ptr<SaveRevision::PersistentPreviewRuntime> persistent;
+PersistentSaveBackup::Gate persistentBackup;
 std::atomic<DWORD> persistentOwner{0};
 std::atomic<bool> foreignPersistent{false};
 bool PersistentOnOwner(){
@@ -196,7 +198,7 @@ void BindShadow(const SaveRevision::VerifiedLoad& load){
             if(load.scope.slot==DQB2_PERSISTENT_PREVIEW_SLOT){
 #endif
                 persistent=std::make_unique<SaveRevision::PersistentPreviewRuntime>();
-                persistent->Bind(load);persistentOwner.store(GetCurrentThreadId(),std::memory_order_release);
+                persistentBackup.Reset();persistent->Bind(load);persistentOwner.store(GetCurrentThreadId(),std::memory_order_release);
 #ifdef DQB2_ENABLE_PERSISTENT_BETA
                 DQB2Log::Write("SaveSession: explicit persistent beta available for verified world");
 #else
@@ -270,7 +272,15 @@ bool PersistentBusy(){
 bool AuthorizePersistent(IDQB2Mod& mod,const std::wstring& modsDir,bool allowFresh){
 #ifdef DQB2_ENABLE_PERSISTENT_PREVIEW
     auto* control=RevisionPackageControl(&mod);
-    return control&&PersistentAvailable()&&persistent->Arm(modsDir,mod.GetId(),mod.GetVersion(),*control,allowFresh);
+    if(!control||!PersistentAvailable()||PersistentBusy())return false;
+#ifdef DQB2_ENABLE_PERSISTENT_BETA
+    if(!persistentBackup.Ensure([&](){
+        const bool ok=ArchiveTrace::BackupVerifiedWorld(modsDir);
+        DQB2Log::Write(ok?"SaveSession: verified local backup complete before activation":"SaveSession: verified local backup refused; no persistent activation");
+        return ok;
+    }))return false;
+#endif
+    return PersistentAvailable()&&persistent->Arm(modsDir,mod.GetId(),mod.GetVersion(),*control,allowFresh);
 #else
     (void)mod;(void)modsDir;(void)allowFresh;return false;
 #endif
