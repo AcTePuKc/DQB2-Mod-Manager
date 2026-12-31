@@ -22,6 +22,7 @@ keep independent backups and test on disposable copies.
   manifests and explicit activation. Native plugins are not sandboxed.
 - Data-only localization caches use the player's own files; the optional
   Bulgarian manager and companion UI catalog is a separate package.
+- The optional schema 3 pack contract supports a [localized animated battle banner](docs/BATTLE-BANNER.md) on the verified Steam EU build.
 - Verified pre-activation local save snapshots, account-scoped remembered consent,
   and optional offline Save Recovery with a verified Undo copy for one slot.
 

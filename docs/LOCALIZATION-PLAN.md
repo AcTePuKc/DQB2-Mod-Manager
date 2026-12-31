@@ -55,7 +55,8 @@ lowercase ASCII letters, digits and hyphens; the locale is independent of
 the mod ID (for example, `tr` or `pt-br`). Both pairs are built from the
 player's legitimately installed game; do not distribute original or rebuilt
 game archives. For optional size and ambience labels see the
-[schema 2 author guide](ROOM-LABELS.md). The original schema 1 example follows.
+[schema 2 author guide](ROOM-LABELS.md); for a localized animated battle banner see
+[the schema 3 author guide](BATTLE-BANNER.md). The original schema 1 example follows.
 
 ```json
 {
