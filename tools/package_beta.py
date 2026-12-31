@@ -86,7 +86,7 @@ def read(rel):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--version", default="0.1.0-beta.5")
+    ap.add_argument("--version", default="0.1.0-beta.6")
     args = ap.parse_args()
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+", args.version):
         ap.error("Expected a beta version like 0.1.0-beta.1")

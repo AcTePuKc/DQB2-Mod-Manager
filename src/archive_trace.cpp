@@ -15,6 +15,7 @@
 #ifdef DQB2_ENABLE_ARCHIVE_REDIRECT
 #include "localization_pack.h"
 #include "room_image.h"
+#include "battle_texture.h"
 #include <array>
 #include <mutex>
 #include <string>
@@ -595,6 +596,7 @@ bool ChooseCache(){
     pinIdx=OpenPinned(cacheIdx,it->idxSha.c_str(),it->idxSize);
     pinBin=OpenPinned(cacheBin,it->binSha.c_str(),it->binSize);
     if(pinIdx==INVALID_HANDLE_VALUE||pinBin==INVALID_HANDLE_VALUE){Vanilla("local cache pair verification failed");return false;}
+    if(!BattleTexture::Prepare(current->root,current->battleSha)){Vanilla("battle banner data verification failed; original pair");return false;}
     activePack=it->id;startupRooms=current->rooms;effectiveLanguage.store(it->locale.c_str(),std::memory_order_release);
     decision=Decision::Redirect;startupDetail.store("Local cache verified; opening archive pair");Record("verified clean original and pinned language cache pair",false);return true;
 }
@@ -617,7 +619,7 @@ HANDLE RouteOpen(const char* name,LPCWSTR path,DWORD access,DWORD share,LPSECURI
         SetLastError(before);HANDLE h=original((idx?cacheIdx:cacheBin).c_str(),access,share,sa,disposition,attrs,tmpl);const auto err=GetLastError();
         if(h!=INVALID_HANDLE_VALUE){
             const unsigned mask=activeMask.fetch_or(idx?1u:2u)|(idx?1u:2u);
-            if(mask==3)startupDetail.store("Both language archives loaded");
+            if(mask==3){startupDetail.store("Both language archives loaded");BattleTexture::Activate();}
             Record(idx?"redirected PATCH.IDX to language cache":"redirected PATCH.BIN to language cache",false);SetLastError(err);return h;
         }
         // Never fall back to one stock file after exposing the cache index.
@@ -672,7 +674,13 @@ BOOL CALLBACK Install(PINIT_ONCE,PVOID,PVOID*){
     const auto prior=InterlockedCompareExchangePointer(slot,reinterpret_cast<PVOID>(&ObserveOpen),reinterpret_cast<PVOID>(expected));
     DWORD unused=0;const BOOL restored=VirtualProtect(const_cast<PVOID*>(slot),sizeof(PVOID),protect,&unused);
     if(prior!=reinterpret_cast<PVOID>(expected))Record("import changed; no hook",false);
-    else {Record(restored?"CreateFileW observation active":"CreateFileW active; protection restore failed",false);InstallSaveTrace(base,k32);}
+    else {Record(restored?"CreateFileW observation active":"CreateFileW active; protection restore failed",false);InstallSaveTrace(base,k32);
+#ifdef DQB2_ENABLE_ARCHIVE_REDIRECT
+        try{std::lock_guard<std::mutex> guard(pairMutex);DiscoverPackages();const auto chosen=std::find_if(packs.begin(),packs.end(),[](const auto& p){return p.id==requestedPack;});
+            if(chosen!=packs.end()&&!chosen->battleSha.empty())Record(BattleTexture::Install(base)?"BattleTexture: startup D3D11 import ready":"BattleTexture: startup import unavailable; original banner retained",false);
+        }catch(...){Record("BattleTexture: startup preflight failed",false);}
+#endif
+    }
     return TRUE;
 }
 }

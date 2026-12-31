@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-beta.6
+
+- Schema 3 language packs may include a data-only localized animated battle-start banner. The loader verifies the exact EU executable, selected manifest, archive pair, replacement data length and SHA-256; only the known native texture with all twelve matching mip fingerprints is substituted. No game executable or original archives are modified.
+- Schema 1 and 2 language packs retain existing behavior. If a banner hook is unavailable, the original banner remains intact.
+- The GitHub loader uses the same archive-redirect beta profile. Install the matching companion DLLs from this release if desired; gameplay mod versions are unchanged.
+- The Bulgarian battle animation was validated in game with the private predecessor; synthetic regression checks and the local graphics readback verify the same data contract. A language author supplies the actual replacement separately.
+
 ## 0.1.0-beta.5
 
 - Language packs can supply grammatical forms for four sizes and five ambience labels on verified Steam EU 1.7.3d. Existing schema 1 packs keep the original prefixes.

@@ -2,6 +2,11 @@
 #define DQB2_ENABLE_ARCHIVE_TRACE
 #define DQB2_ENABLE_ARCHIVE_REDIRECT
 #include "../src/archive_trace.cpp"
+// Unsupported-host probe must never install graphics hooks.
+namespace DQB2Overlay { bool EnsureMinHookInitialized(){return false;} }
+extern "C" MH_STATUS WINAPI MH_CreateHook(LPVOID,LPVOID,LPVOID*){return MH_ERROR_NOT_INITIALIZED;}
+extern "C" MH_STATUS WINAPI MH_EnableHook(LPVOID){return MH_ERROR_NOT_INITIALIZED;}
+extern "C" MH_STATUS WINAPI MH_RemoveHook(LPVOID){return MH_ERROR_NOT_INITIALIZED;}
 #include <cassert>
 #include <fstream>
 
