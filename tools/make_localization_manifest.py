@@ -90,6 +90,7 @@ def main():
     parser.add_argument("--locale", required=True)
     parser.add_argument("--version", required=True)
     parser.add_argument("--room-labels", type=Path, help="Validated EU carrier descriptor for schema 2")
+    parser.add_argument("--battle-banner", action="store_true", help="Add the fixed local battle_banner.bgra file to a schema 3 pack")
     args = parser.parse_args()
     try:
         directory = args.directory.absolute()
@@ -108,6 +109,13 @@ def main():
         }
         if args.room_labels:
             manifest.update(schema=2, room_labels=room_labels(args.room_labels))
+        if args.battle_banner:
+            if not args.room_labels:
+                raise ValueError("Schema 3 requires --room-labels")
+            banner = pair(directory / "battle_banner.bgra", 22369620)
+            if banner["size"] != 22369620:
+                raise ValueError("Battle banner must have exactly 22369620 bytes")
+            manifest.update(schema=3, battle_banner=banner)
         # Exclusive creation: an existing manifest is never overwritten.
         with (directory / "manifest.json").open("x", encoding="utf-8", newline="\n") as f:
             json.dump(manifest, f, ensure_ascii=False, indent=2)

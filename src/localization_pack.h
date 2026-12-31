@@ -4,6 +4,7 @@
 #include <bcrypt.h>
 #pragma comment(lib, "bcrypt.lib")
 #include "room_labels.h"
+#include "battle_texture_data.h"
 #include <cstdint>
 #include <optional>
 #include <set>
@@ -21,6 +22,7 @@ struct Pack {
     Path root;
     std::optional<RoomLabels::Bank> rooms;
     std::string manifestSha;
+    std::string battleSha;
 };
 inline bool PlainDirectory(const Path& p){
     const auto a=GetFileAttributesW(p.c_str());
@@ -82,8 +84,9 @@ inline std::optional<Pack> Parse(const Path& root){
     if(!PlainDirectory(root))return {};
     try{
         auto j=Read(root/L"manifest.json");if(!j||j->at("type")!="language")return {};
-        const bool extended=j->at("schema").is_number_unsigned()&&j->at("schema")==2;
-        if(extended?j->size()!=11:(j->size()!=10||j->at("schema")!=1))return {};
+        const bool battle=j->at("schema").is_number_unsigned()&&j->at("schema")==3;
+        const bool extended=j->at("schema").is_number_unsigned()&&(j->at("schema")==2||battle);
+        if(extended?j->size()!=(battle?12u:11u):(j->size()!=10||j->at("schema")!=1))return {};
         Pack p; p.root=root;p.id=j->at("id").get<std::string>();p.locale=j->at("locale").get<std::string>();
         p.name=j->at("name").get<std::string>();p.version=j->at("version").get<std::string>();p.profile=j->at("profile").get<std::string>();
         const auto& idx=j->at("idx");const auto& bin=j->at("bin");
@@ -100,6 +103,12 @@ inline std::optional<Pack> Parse(const Path& root){
             p.manifestSha=ManifestDigest(*j);
             if(!Digest(p.manifestSha))return {};
             p.rooms=bank;
+            if(battle){
+                const auto& image=j->at("battle_banner");
+                if(!image.is_object()||image.size()!=2||!image.at("size").is_number_unsigned()||image.at("size")!=BattleTextureData::Bytes)return {};
+                p.battleSha=image.at("sha256").get<std::string>();
+                if(!Digest(p.battleSha)||!HasSize(root/BattleTextureData::Filename,BattleTextureData::Bytes))return {};
+            }
         }
         return p;
     }catch(...){return {};}
